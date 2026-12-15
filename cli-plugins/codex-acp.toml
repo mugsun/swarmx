@@ -1,0 +1,40 @@
+# Codex via ACP (Agent Client Protocol) — structured stdio transport.
+#
+# The same Codex agent as codex.toml, but driven through the ACP adapter
+# (`@zed-industries/codex-acp`, the Zed-registry adapter) instead of the
+# interactive TUI: swarmx spawns the adapter as a direct (non-PTY) child and
+# speaks JSON-RPC over its stdio — `initialize` → `session/new` (cwd +
+# mcpServers carrying swarmx-swarm) → `session/prompt` per turn, with
+# `session/update` notifications streamed back as activity. See
+# `crate::acp_serve`.
+#
+# Trade-off vs the PTY plugin (both ship; pick per agent):
+#   - ACP: structured tool calls/permissions/turn-end (stopReason), no TUI
+#     scraping, native model/tool events — but NO terminal view (the agent
+#     has no TUI; the Activity view is primary) and no asciicast recording.
+#   - PTY: the real interactive Codex TUI, subscription behaviour identical
+#     to a hand-run terminal.
+# Auth is owned by the adapter (ChatGPT login, or CODEX_API_KEY — hence the
+# CODEX_ provider prefix is forwarded to this child only).
+id = "codex-acp"
+display_name = "Codex (ACP)"
+binary = "codex-acp"
+default_args = []
+home_env = "HOME"
+billing_surface = "interactive-subscription"
+requires_explicit_billing_opt_in = false
+blocked_env_prefixes = []
+provider_env_prefixes = ["CODEX_"]
+auto_trust_workspace = false
+trust_format = "none"
+auto_inject_mcp = false
+mcp_format = "none"
+auto_inject_stop_hook = false
+stop_hook_format = "none"
+auto_dismiss_update = false
+input_delivery = "acp-stdio"
+input_settle_ms = 0
+bracketed_paste = false
+model_args = []
+native_tiers = false
+effort_args = []

@@ -86,6 +86,15 @@ pub enum AgentChannel {
         /// Inject keystrokes into the PTY (wake "kicks", terminal WS input).
         input_tx: mpsc::Sender<Bytes>,
     },
+    /// Direct (non-PTY) supervised subprocess — ACP-stdio agents whose
+    /// JSON-RPC pipe cannot survive termios echo/canonical processing.
+    /// Liveness/exit are maintained by the wait task in `acp_serve`; the pid
+    /// doubles as the process-group id on unix (the child is setsid'd).
+    Process {
+        pid: u32,
+        alive: Arc<AtomicBool>,
+        exit_code: Arc<Mutex<Option<i32>>>,
+    },
 }
 
 impl AgentSlot {
@@ -93,6 +102,9 @@ impl AgentSlot {
     pub fn is_alive(&self) -> bool {
         match &self.channel {
             AgentChannel::Pty { bridge, .. } => bridge.is_alive(),
+            AgentChannel::Process { alive, .. } => {
+                alive.load(std::sync::atomic::Ordering::Relaxed)
+            }
         }
     }
 
@@ -100,6 +112,7 @@ impl AgentSlot {
     pub fn try_exit_code(&self) -> Option<i32> {
         match &self.channel {
             AgentChannel::Pty { bridge, .. } => bridge.try_exit_code(),
+            AgentChannel::Process { exit_code, .. } => *exit_code.lock(),
         }
     }
 
@@ -112,6 +125,7 @@ impl AgentSlot {
     pub fn shim_pid(&self) -> Option<u32> {
         match &self.channel {
             AgentChannel::Pty { bridge, .. } => bridge.pid(),
+            AgentChannel::Process { pid, .. } => Some(*pid),
         }
     }
 
@@ -119,6 +133,7 @@ impl AgentSlot {
     pub fn kill(&self) {
         match &self.channel {
             AgentChannel::Pty { bridge, .. } => bridge.kill(),
+            AgentChannel::Process { pid, .. } => kill_process_group(*pid),
         }
     }
 
@@ -126,6 +141,7 @@ impl AgentSlot {
     pub fn pty_bridge(&self) -> Option<Arc<PtyBridge>> {
         match &self.channel {
             AgentChannel::Pty { bridge, .. } => Some(bridge.clone()),
+            AgentChannel::Process { .. } => None,
         }
     }
 
@@ -133,6 +149,7 @@ impl AgentSlot {
     pub fn pty_stream(&self) -> Option<Arc<PtyStream>> {
         match &self.channel {
             AgentChannel::Pty { stream, .. } => Some(stream.clone()),
+            AgentChannel::Process { .. } => None,
         }
     }
 
@@ -140,6 +157,7 @@ impl AgentSlot {
     pub fn pty_input(&self) -> Option<mpsc::Sender<Bytes>> {
         match &self.channel {
             AgentChannel::Pty { input_tx, .. } => Some(input_tx.clone()),
+            AgentChannel::Process { .. } => None,
         }
     }
 
@@ -157,6 +175,28 @@ impl AgentSlot {
 
     pub(crate) fn live_delivery(&self) -> crate::input_delivery::LiveDelivery {
         self.live_delivery.clone()
+    }
+}
+
+/// SIGKILL a direct-spawned agent's whole process group (the child is a
+/// session/group leader via setsid at spawn, so its pid IS the pgid on unix).
+/// Windows has no killpg — `taskkill /T` walks the tree instead.
+pub(crate) fn kill_process_group(pid: u32) {
+    #[cfg(unix)]
+    unsafe {
+        libc::killpg(pid as libc::pid_t, libc::SIGKILL);
+    }
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = pid;
     }
 }
 

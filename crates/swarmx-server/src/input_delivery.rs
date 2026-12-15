@@ -21,6 +21,8 @@ use std::sync::Arc;
 /// How a *live* agent accepts bootstrap / wake turn text.
 #[derive(Clone)]
 pub(crate) enum LiveDelivery {
+    /// ACP stdio (`crate::acp_serve`) — direct subprocess, no PTY.
+    Acp(Arc<crate::acp_serve::AcpHandle>),
     /// `reasonix serve` HTTP+SSE (`crate::reasonix_serve`).
     Reasonix { port: u16 },
     /// opencode TUI `/tui/*` HTTP (`crate::opencode_tui`).
@@ -43,6 +45,10 @@ impl LiveDelivery {
         workspace: &str,
     ) -> Self {
         match declared {
+            // ACP agents never take the PTY spawn path (`spawn_agent`
+            // branches first), so this arm is unreachable in practice; map
+            // to Keystroke rather than guessing an ACP handle from ports.
+            InputDelivery::AcpStdio => Self::Keystroke,
             InputDelivery::ReasonixServeHttp => serve_http_port
                 .map(|port| Self::Reasonix { port })
                 .unwrap_or(Self::Keystroke),
@@ -65,6 +71,7 @@ impl LiveDelivery {
 
     pub(crate) fn kind_name(&self) -> &'static str {
         match self {
+            Self::Acp(_) => "acp-stdio",
             Self::Reasonix { .. } => "reasonix-serve-http",
             Self::Opencode { .. } => "opencode-tui-http",
             Self::Keystroke => "keystroke",
@@ -75,7 +82,7 @@ impl LiveDelivery {
     /// (reasonix documented). Waiting on `mcp-ready` would burn the full
     /// fallback every spawn.
     pub(crate) fn skips_mcp_ready_wait(&self) -> bool {
-        matches!(self, Self::Reasonix { .. })
+        matches!(self, Self::Reasonix { .. } | Self::Acp(_))
     }
 }
 
@@ -97,6 +104,7 @@ pub struct WakeTurnCtx<'a> {
 /// Which live channel handled the wake kick (for mailbox consume policy).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WakeChannel {
+    Acp,
     Reasonix,
     Opencode,
     Keystroke,
@@ -131,6 +139,17 @@ pub async fn deliver_wake_turn(
                 "wake delivered over opencode TUI HTTP"
             );
             Ok(WakeChannel::Opencode)
+        }
+        LiveDelivery::Acp(handle) => {
+            // Enqueue-only: the ACP driver serializes prompts and chains
+            // pending wakes at turn-end, so a kick mid-turn is not lost.
+            handle.submit(kick_text.to_string())?;
+            tracing::debug!(
+                agent = %agent_id,
+                key = %key_for_log,
+                "wake delivered over ACP stdio (queued)"
+            );
+            Ok(WakeChannel::Acp)
         }
         LiveDelivery::Reasonix { port } => {
             // Atomic consume+submit when idle; mid-turn / unreachable leave
@@ -219,6 +238,11 @@ pub async fn deliver_bootstrap_engine(
         .ok_or_else(|| anyhow!("slot vanished before bootstrap"))?;
     let delivery = LiveDelivery::classify(&slot_lock.lock());
     match delivery {
+        LiveDelivery::Acp(handle) => {
+            handle.submit(prompt)?;
+            tracing::info!(agent = %agent_id, "bootstrap: ACP prompt queued");
+            Ok(BootstrapEngine::Handled)
+        }
         LiveDelivery::Reasonix { port } => {
             crate::reasonix_serve::run_driver_spawn(crate::reasonix_serve::DriverCfg {
                 serve_port: port,

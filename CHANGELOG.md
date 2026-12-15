@@ -9,6 +9,13 @@ the version across all four manifests.
 
 ## [Unreleased]
 
+### Added
+- **ACP 结构化传输**：新增 `codex-acp` 引擎（`@zed-industries/codex-acp`
+  适配器），`input_delivery = "acp-stdio"`——直拉子进程走 ACP JSON-RPC
+  （initialize → session/new 注入 swarm MCP → session/prompt 流式更新转
+  Activity），与 PTY 版 Codex 并存二选一。无终端视图/无录像，换来结构化
+  工具事件与确定性 turn-end（stopReason 后自动消费 wake 续跑）。
+
 ### Removed
 - **Comate/Zulu 引擎整体删除**：`zulu` CLI 适配器、`zulu_serve` HTTP/SSE 驱动、
   Comate license 存储（`~/.swarmx/comate.json`）与设置页配置卡、`/api/comate` 与

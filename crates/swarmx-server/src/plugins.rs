@@ -122,6 +122,14 @@ pub enum InputDelivery {
     /// bootstrap/wake paths POST to `/submit` and the agent's turns/activity are
     /// followed on the `/events` SSE stream. See `crate::reasonix_serve`.
     ReasonixServeHttp,
+    /// ACP (Agent Client Protocol): driven over a direct stdio subprocess
+    /// speaking JSON-RPC (`initialize` → `session/new` → `session/prompt`,
+    /// streaming `session/update` notifications) — the Zed-ecosystem
+    /// standard. NOT under the PTY: pipe stdio would be corrupted by termios
+    /// echo/canonical processing, so spawn uses a supervised direct child
+    /// (`crate::acp_serve`). The settled MCP server rides `session/new`
+    /// params instead of pre-spawn file patches.
+    AcpStdio,
 }
 
 /// Which account / quota surface a CLI plugin consumes by default. This is a
@@ -513,6 +521,10 @@ impl PluginRegistry {
                 include_str!("../../../cli-plugins/reasonix.toml"),
             ),
             ("kimi.toml", include_str!("../../../cli-plugins/kimi.toml")),
+            (
+                "codex-acp.toml",
+                include_str!("../../../cli-plugins/codex-acp.toml"),
+            ),
         ];
         let mut plugins: HashMap<String, CliPlugin> = HashMap::new();
         for (name, content) in BUILTIN {
@@ -978,10 +990,11 @@ binary="x"
         assert!(reg.get("opencode").is_some(), "opencode from builtin floor");
         assert!(reg.get("reasonix").is_some(), "reasonix from builtin floor");
         assert!(reg.get("kimi").is_some(), "kimi from builtin floor");
+        assert!(reg.get("codex-acp").is_some(), "codex-acp from builtin floor");
         assert_eq!(
             reg.list().len(),
-            6,
-            "claude + codex + gemini + opencode(builtin) + reasonix(builtin) + kimi(builtin)"
+            7,
+            "claude + codex + gemini + opencode(builtin) + reasonix(builtin) + kimi(builtin) + codex-acp(builtin)"
         );
     }
 
@@ -1012,10 +1025,11 @@ binary="x"
         assert!(reg.get("opencode").is_some(), "opencode stays from builtins");
         assert!(reg.get("reasonix").is_some(), "reasonix stays from builtins");
         assert!(reg.get("kimi").is_some(), "kimi stays from builtins");
+        assert!(reg.get("codex-acp").is_some(), "codex-acp stays from builtins");
         assert_eq!(
             reg.list().len(),
-            5,
-            "claude(dir) + codex(builtin) + opencode(builtin) + reasonix(builtin) + kimi(builtin)"
+            6,
+            "claude(dir) + codex(builtin) + opencode(builtin) + reasonix(builtin) + kimi(builtin) + codex-acp(builtin)"
         );
 
         // All-absent layers → fall back to the builtin catalog, not empty.
@@ -1025,6 +1039,7 @@ binary="x"
         assert!(only_builtins.get("opencode").is_some());
         assert!(only_builtins.get("reasonix").is_some());
         assert!(only_builtins.get("kimi").is_some());
-        assert_eq!(only_builtins.list().len(), 5, "builtins are the floor");
+        assert!(only_builtins.get("codex-acp").is_some());
+        assert_eq!(only_builtins.list().len(), 6, "builtins are the floor");
     }
 }

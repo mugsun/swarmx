@@ -131,6 +131,21 @@ pub fn spawn_agent(
 
     enforce_billing_policy(plugin)?;
 
+    // ACP-stdio agents bypass the PTY pipeline entirely (their JSON-RPC pipe
+    // cannot survive termios): supervised direct subprocess + ACP driver
+    // (`crate::acp_serve`). The slot/live-delivery contract is identical.
+    if plugin.input_delivery == crate::plugins::InputDelivery::AcpStdio {
+        return crate::acp_serve::spawn_acp_agent(
+            plugin,
+            role,
+            model,
+            &workspace,
+            &agent_id,
+            mcp_bin,
+            server_url,
+        );
+    }
+
     // Resolve THE adapter for this CLI once. Everything CLI-specific below —
     // pre-spawn patches, argv/env contributions, transcript session id — is
     // delegated to it so this function stays generic machinery. Every CLI runs
@@ -1365,7 +1380,7 @@ mod billing_policy_tests {
     fn provider_env_isolation_matrix_across_shipped_plugins() {
         let reg = crate::plugins::PluginRegistry::builtin();
         let get = |id: &str| reg.get(id).unwrap_or_else(|| panic!("{id} plugin present"));
-        let all = ["claude", "codex", "opencode", "reasonix", "kimi"];
+        let all = ["claude", "codex", "opencode", "reasonix", "kimi", "codex-acp"];
 
         for id in all {
             assert!(

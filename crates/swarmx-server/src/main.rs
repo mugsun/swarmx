@@ -12,6 +12,7 @@
 //! visits from driving their agents over a cross-site WebSocket (WS bypasses
 //! CORS, so the CORS layer alone is not a security boundary).
 
+mod acp_serve;
 mod agent_lifecycle;
 mod billing;
 mod budget;
