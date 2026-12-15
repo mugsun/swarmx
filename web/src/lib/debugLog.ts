@@ -65,7 +65,7 @@ export function dlog(ev: string, data?: Record<string, unknown>): void {
   if (!enabled()) return;
   const e: DebugEvent = { ts: Date.now(), seq: ++seq, ev, data };
   // Console for live reading (chrome-devtools / the dev tools panel).
-  // eslint-disable-next-line no-console
+
   console.log(
     `%c[FMX]%c #${e.seq} ${ev}`,
     "color:#7c3aed;font-weight:bold",

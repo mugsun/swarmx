@@ -109,7 +109,7 @@ export default function DebugRoute() {
         })),
       );
     } catch (err) {
-      // eslint-disable-next-line no-console
+
       console.warn("listAgents failed", err);
     }
   };
@@ -120,7 +120,7 @@ export default function DebugRoute() {
       .then(setPlugins)
       .catch((err: Error) => setPluginsError(err.message));
     refreshAgents();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   const refreshTimerRef = useRef<number | null>(null);
@@ -131,7 +131,7 @@ export default function DebugRoute() {
     refreshTimerRef.current = window.setTimeout(() => {
       refreshTimerRef.current = null;
       refreshAgents();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+
     }, 200);
   }, []);
   useSwarmRefresh(

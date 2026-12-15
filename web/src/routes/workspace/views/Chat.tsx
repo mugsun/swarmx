@@ -539,7 +539,7 @@ export default function ChatView() {
       });
       refreshAgents();
     } catch (e) {
-      // eslint-disable-next-line no-console
+
       console.warn("retry orchestrator failed", e);
     } finally {
       setRetrying(false);
@@ -622,7 +622,7 @@ export default function ChatView() {
         refreshAgents();
       } catch (e) {
         // The toast already reported it; keep a console breadcrumb for triage.
-        // eslint-disable-next-line no-console
+
         console.warn("set direction model failed", e);
       } finally {
         setModelBusy(false);
@@ -711,7 +711,7 @@ export default function ChatView() {
         }
         refreshAgents();
       } catch (e) {
-        // eslint-disable-next-line no-console
+
         console.warn("send-to-revive orchestrator failed", e);
         throw e; // let MessagesPanel surface the error inline
       } finally {

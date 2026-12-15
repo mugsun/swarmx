@@ -365,7 +365,9 @@ pub async fn probe_one(
             crate::input_delivery::LiveDelivery::Opencode { port, workspace } => {
                 opencode_one_turn_check(port, &workspace).await
             }
-            crate::input_delivery::LiveDelivery::Zulu(conv) => zulu_one_turn_check(conv).await,
+            crate::input_delivery::LiveDelivery::Acp(handle) => {
+                acp_one_turn_check(handle.clone()).await
+            }
             crate::input_delivery::LiveDelivery::Reasonix { port } => {
                 reasonix_one_turn_check(port).await
             }
@@ -666,6 +668,54 @@ async fn opencode_one_turn_check(port: u16, workspace_dir: &str) -> Verdict {
 /// passed), so this is just submit + the model's first response over SSE.
 const REASONIX_TURN_TIMEOUT: Duration = Duration::from_secs(45);
 
+/// Verified one-turn check for an ACP agent: one trivial `session/prompt`
+/// round-trip through the live ACP driver. Catches the same class as the
+/// reasonix check — an adapter that launches fine but fails the actual
+/// model call (logged out / invalid key / quota).
+async fn acp_one_turn_check(handle: std::sync::Arc<crate::acp_serve::AcpHandle>) -> Verdict {
+    let prompt = "What is 318 plus 921? Reply with only the number, nothing else.";
+    match handle.prompt_and_wait(prompt, REASONIX_TURN_TIMEOUT).await {
+        Ok(text) if text.contains("1239") => Verdict {
+            state: ProbeState::Usable,
+            reason: None,
+            kind: None,
+            method: "turn-ok",
+        },
+        Ok(text) => Verdict {
+            state: ProbeState::NotUsable,
+            reason: Some(format!(
+                "ACP 验证回合答错（期望 1239，得到：{}）",
+                text.chars().take(80).collect::<String>()
+            )),
+            kind: Some("turn-wrong-answer".into()),
+            method: "turn-wrong-answer",
+        },
+        Err(e) => {
+            let msg = e.to_string();
+            let lower = msg.to_lowercase();
+            if lower.contains("auth")
+                || lower.contains("login")
+                || lower.contains("unauthorized")
+                || lower.contains("401")
+            {
+                Verdict {
+                    state: ProbeState::NeedsLogin,
+                    reason: Some(format!("ACP 引擎凭据无效/未授权：{msg}")),
+                    kind: Some("auth".into()),
+                    method: "turn-auth",
+                }
+            } else {
+                Verdict {
+                    state: ProbeState::NotUsable,
+                    reason: Some(format!("ACP 验证回合失败：{msg}")),
+                    kind: Some("fatal".into()),
+                    method: "turn-error",
+                }
+            }
+        }
+    }
+}
+
 /// Verified one-turn check for reasonix. reasonix has no TUI and no keystroke
 /// input — the PTY carries only `reasonix serve`'s logs — so the probe drives its
 /// HTTP+SSE control API (the same one the live driver uses): submit a trivial
@@ -692,45 +742,6 @@ async fn reasonix_one_turn_check(port: u16) -> Verdict {
             state: ProbeState::NotUsable,
             reason: Some(
                 "serve 启动正常但在超时内没产出一次模型回合（key 无效 / 额度耗尽 / 配置不全）"
-                    .into(),
-            ),
-            kind: Some("turn-timeout".into()),
-            method: "turn-timeout",
-        },
-    }
-}
-
-/// Verified one-turn check for zulu (Comate). Like reasonix, drives the serve
-/// HTTP+SSE control API the live driver uses (`POST /session` + SSE), catching
-/// an INVALID/expired license (serve binds fine; only the model call fails).
-async fn zulu_one_turn_check(conv: std::sync::Arc<crate::zulu_serve::ZuluConv>) -> Verdict {
-    let prompt = "What is 318 plus 921? Reply with only the number, nothing else.";
-    match crate::zulu_serve::verify_one_turn(
-        conv.serve_port,
-        &conv.model,
-        &conv.license,
-        &conv.cwd,
-        prompt,
-        REASONIX_TURN_TIMEOUT,
-    )
-    .await
-    {
-        crate::zulu_serve::TurnProbe::Ok => Verdict {
-            state: ProbeState::Usable,
-            reason: None,
-            kind: None,
-            method: "turn-ok",
-        },
-        crate::zulu_serve::TurnProbe::Auth(detail) => Verdict {
-            state: ProbeState::NeedsLogin,
-            reason: Some(format!("zulu 凭据无效/未授权：{detail}")),
-            kind: Some("auth".into()),
-            method: "turn-auth",
-        },
-        crate::zulu_serve::TurnProbe::NoOutput => Verdict {
-            state: ProbeState::NotUsable,
-            reason: Some(
-                "serve 启动正常但在超时内没产出一次模型回合（license 无效 / 额度耗尽 / 配置不全）"
                     .into(),
             ),
             kind: Some("turn-timeout".into()),

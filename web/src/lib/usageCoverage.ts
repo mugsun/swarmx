@@ -4,7 +4,7 @@
  * 后端只 tail 三种 CLI 的 session transcript 来累计 token / 费用:
  * crates/swarmx-server/src/transcript.rs `spawn_tailer` 按
  * `cli.contains("codex" | "claude" | "kimi")` 匹配 flavor,其余引擎直接
- * no-op 返回 —— opencode / reasonix / zulu 等引擎的 agent 永远不会有任何
+ * no-op 返回 —— opencode / reasonix 等引擎的 agent 永远不会有任何
  * usage 记录。这不是「没花钱」,是「没采集」。
  *
  * 因此 UI 侧凡涉及费用 / 用量的表面(/usage、CostChip、战报、预算刹车)

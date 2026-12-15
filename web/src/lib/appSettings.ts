@@ -23,7 +23,7 @@ export interface AppSettings {
   desktopNotify: boolean;
   /** When an agent fails, kill the other live agents in its workspace/run. */
   killOthersOnFail: boolean;
-  /** R3 形态收敛:竞赛(fusion)/多模对比(consult) 等实验室功能的总开关。
+  /** R3 形态收敛:竞赛(fusion) 等实验室功能的总开关。
    *  默认 OFF —— 陌生人先只看到核心循环(对话/台账/录像)。 */
   labFeatures: boolean;
 }

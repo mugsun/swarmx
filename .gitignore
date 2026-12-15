@@ -9,6 +9,7 @@
 /web/dist
 /web/.vite
 /web/tsconfig.tsbuildinfo
+/web/test-results/
 
 # data
 /data

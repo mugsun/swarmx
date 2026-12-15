@@ -152,13 +152,13 @@ export default function ChatHome() {
       await Promise.all(
         live.map((a) =>
           api.killAgent(a.agent_id).catch((e) => {
-            // eslint-disable-next-line no-console
+
             console.warn("killAgent failed", a.agent_id, e);
           }),
         ),
       );
     } catch (err) {
-      // eslint-disable-next-line no-console
+
       console.warn("listAgents before delete failed", err);
     }
     try {

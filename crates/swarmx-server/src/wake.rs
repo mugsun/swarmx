@@ -488,7 +488,7 @@ async fn deliver_wake_with_body(
     };
 
     // Pre-consume for opencode so swarmx-wake.js does not double-kick after
-    // deliver_turn. Reasonix/zulu consume atomically inside wake_if_idle.
+    // deliver_turn. Reasonix consumes atomically inside wake_if_idle.
     let channel_hint = match registry.get(target) {
         Some(slot) => crate::input_delivery::LiveDelivery::classify(&slot.lock()).kind_name(),
         None => "",
@@ -1058,7 +1058,7 @@ impl WakeCoordinator {
 
     /// Fan a single `(agent, key)` wake out WITHOUT blocking the coordinator's
     /// single consumer loop. Previously each delivery was awaited inline, so one
-    /// wedged opencode/reasonix/zulu endpoint (bound-but-unresponsive, tens of
+    /// wedged opencode/reasonix endpoint (bound-but-unresponsive, tens of
     /// seconds) stalled EVERY other wake and every producer-death `.error`
     /// fallback swarm-wide. Now the mailbox write + engine kick run in a spawned
     /// task:
@@ -1751,7 +1751,6 @@ mod tests {
             mcp_ready: tokio::sync::watch::channel(false).0,
             tui_http_port: None,
             serve_http_port: None,
-            zulu: None,
             live_delivery: crate::input_delivery::LiveDelivery::Keystroke,
         };
         (slot, output_rx)

@@ -134,7 +134,7 @@ export function XtermPane({
       try {
         fitAddon.fit();
       } catch (err) {
-        // eslint-disable-next-line no-console
+
         console.warn(`[XtermPane ${agentId}] fit() failed`, err);
       }
     };
@@ -259,7 +259,7 @@ export function XtermPane({
       if (seq <= lastSeq) {
         // Duplicate / replay; skip but still update seq.
         // (Shouldn't happen in M1 since we don't replay.)
-        // eslint-disable-next-line no-console
+
         console.warn(`[XtermPane ${agentId}] non-monotonic seq ${seq} ≤ ${lastSeq}`);
       } else {
         if (seq !== lastSeq + 1 && lastSeq !== 0) {
@@ -267,7 +267,7 @@ export function XtermPane({
           // (server inlines an Error frame + we reset scrollback), so this
           // path only fires if the ring buffer evicted bytes between
           // Hello and the first chunk — pathological but log it.
-          // eslint-disable-next-line no-console
+
           console.warn(
             `[XtermPane ${agentId}] seq gap mid-stream: expected ${lastSeq + 1}, got ${seq}`,
           );
@@ -296,7 +296,7 @@ export function XtermPane({
             // range is gone. Drop local scrollback so what the user sees
             // matches what's actually buffered server-side.
             term.reset();
-            // eslint-disable-next-line no-console
+
             console.warn(
               `[XtermPane ${agentId}] resume gap: expected seq ${expected}, server starts at ${msg.seq_start}`,
             );
@@ -362,7 +362,7 @@ export function XtermPane({
       const bytes = new TextEncoder().encode(data);
       if (!inputUnlocked) {
         if (pendingBytes + bytes.byteLength > inputPolicy.preReadyBufferMax) {
-          // eslint-disable-next-line no-console
+
           console.warn(
             `[XtermPane ${agentId}] pre-ready buffer full (${pendingBytes}B); dropping ${bytes.byteLength}B`,
           );
@@ -448,7 +448,7 @@ export function XtermPane({
       try {
         const webgl = new WebglAddon();
         webgl.onContextLoss(() => {
-          // eslint-disable-next-line no-console
+
           console.warn(`[XtermPane ${agentId}] WebGL context lost`);
           reportContextLoss(agentId);
           try {
@@ -470,7 +470,7 @@ export function XtermPane({
           }
         });
       } catch (err) {
-        // eslint-disable-next-line no-console
+
         console.warn(`[XtermPane ${agentId}] WebGL acquire failed`, err);
         releaseSlot(agentId);
       }

@@ -129,7 +129,7 @@ export function useWorkspaceShellData(
         setWsError(false);
       }
     } catch (err) {
-      // eslint-disable-next-line no-console
+
       console.warn("listWorkspaces failed", err);
       // Flag the error so the sidebar says "连不上后端" instead of the fake
       // "还没有工作空间" — a failed load must not look like an empty account.
@@ -144,7 +144,7 @@ export function useWorkspaceShellData(
       const items = await api.listAgents();
       if (mountedRef.current) setAgents(items);
     } catch (err) {
-      // eslint-disable-next-line no-console
+
       console.warn("listAgents failed", err);
     }
   }, []);
@@ -357,13 +357,13 @@ export function useWorkspaceShellData(
         await Promise.all(
           live.map((a) =>
             api.killAgent(a.agent_id).catch((e) => {
-              // eslint-disable-next-line no-console
+
               console.warn("killAgent failed", a.agent_id, e);
             }),
           ),
         );
       } catch (err) {
-        // eslint-disable-next-line no-console
+
         console.warn("listAgents before delete failed", err);
       }
       try {

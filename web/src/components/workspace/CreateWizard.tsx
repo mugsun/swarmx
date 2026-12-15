@@ -100,7 +100,7 @@ async function pickDirectoryViaTauri(): Promise<string | null> {
     if (typeof result === "string") return result;
     return null;
   } catch (err) {
-    // eslint-disable-next-line no-console
+
     console.warn("[wizard] dialog.open failed", err);
     return null;
   }
@@ -492,7 +492,7 @@ export function CreateWizard({ open, onClose, onCreated }: Props) {
           });
           if (added.id) realId.set(d.id, added.id);
         } catch (err) {
-          // eslint-disable-next-line no-console
+
           console.warn("[wizard] add project root failed", d.path, err);
         }
       }
@@ -508,7 +508,7 @@ export function CreateWizard({ open, onClose, onCreated }: Props) {
             parent_id: parentId,
           });
         } catch (err) {
-          // eslint-disable-next-line no-console
+
           console.warn("[wizard] add source root failed", d.path, err);
         }
       }

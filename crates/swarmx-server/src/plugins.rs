@@ -60,12 +60,6 @@ pub enum McpFormat {
     /// flag needed: reasonix auto-discovers `.mcp.json` in the session cwd (the
     /// per-agent workspace). Written by `cli::reasonix`.
     ReasonixMcpJson,
-    /// zulu (Comate): `<ws>/.comate/mcp.json` carrying `mcpServers.swarmx-swarm`
-    /// (standard schema). zulu does NOT read a root `.mcp.json`; its kernel reads
-    /// `.comate/mcp.json` (`MCP_SETTINGS_DIR=".comate"` — verified via
-    /// `zulu inspect`). Per-agent identity in `args`/`env`. Written by
-    /// `cli::zulu`.
-    ZuluMcpJson,
     /// kimi (Kimi Code): `<ws>/.kimi-code/mcp.json` carrying
     /// `mcpServers.swarmx-swarm` (standard schema — kimi deep-merges the
     /// project-level file over the user-level `~/.kimi-code/mcp.json`, so the
@@ -128,14 +122,14 @@ pub enum InputDelivery {
     /// bootstrap/wake paths POST to `/submit` and the agent's turns/activity are
     /// followed on the `/events` SSE stream. See `crate::reasonix_serve`.
     ReasonixServeHttp,
-    /// zulu (Comate): driven over its `zulu serve` HTTP+SSE control API. spawn
-    /// allocates a per-agent port and passes `--host 127.0.0.1 --port <port>`;
-    /// the bootstrap/wake paths POST to `/session` (or
-    /// `/api/v1/conversations/:id/messages`) and turns/activity/usage are
-    /// followed on the SSE response stream (`conversation-status` Completed =
-    /// turn-end). Model rides in the POST body, not a spawn arg. See
-    /// `crate::zulu_serve`.
-    ZuluServeHttp,
+    /// ACP (Agent Client Protocol): driven over a direct stdio subprocess
+    /// speaking JSON-RPC (`initialize` → `session/new` → `session/prompt`,
+    /// streaming `session/update` notifications) — the Zed-ecosystem
+    /// standard. NOT under the PTY: pipe stdio would be corrupted by termios
+    /// echo/canonical processing, so spawn uses a supervised direct child
+    /// (`crate::acp_serve`). The settled MCP server rides `session/new`
+    /// params instead of pre-spawn file patches.
+    AcpStdio,
 }
 
 /// Which account / quota surface a CLI plugin consumes by default. This is a
@@ -158,8 +152,7 @@ pub enum BillingSurface {
     AgentSdkCredits,
     /// Direct provider API key billing.
     ApiKey,
-    /// SaaS license billing, e.g. Comate Zulu's `-l <license>` against
-    /// comate.baidu.com. Like ApiKey it's an explicit credential (not a reused
+    /// SaaS license billing. Like ApiKey it's an explicit credential (not a reused
     /// interactive subscription), but a distinct surface for clarity.
     License,
 }
@@ -292,8 +285,7 @@ pub struct CliPlugin {
     /// `ANTHROPIC_/OPENAI_/CLAUDE_/DEEPSEEK_` list that forwarded EVERY
     /// provider's keys into EVERY plugin: these CLIs are full-shell agents,
     /// so an ambient foreign key (say `ANTHROPIC_API_KEY` inside codex) is
-    /// plaintext handed to the model. Empty = no provider env at all (zulu
-    /// passes an explicit license argv; claude/kimi ride OAuth from `$HOME`).
+    /// plaintext handed to the model. Empty = no provider env at all (claude/kimi ride OAuth from `$HOME`).
     #[serde(default)]
     pub provider_env_prefixes: Vec<String>,
     /// If true, the host patches the CLI's per-workspace trust state before
@@ -322,8 +314,8 @@ pub struct CliPlugin {
     ///     is no longer mutated; see [`McpFormat::CodexGlobalToml`])
     ///   - opencode — a per-agent `~/.swarmx/opencode/<agent_id>.json` via
     ///     `OPENCODE_CONFIG` (deep-merges over the user's config)
-    ///   - reasonix / zulu / kimi — a project-level
-    ///     `<ws>/.mcp.json` / `<ws>/.comate/mcp.json` / `<ws>/.kimi-code/mcp.json`
+    ///   - reasonix / kimi — a project-level
+    ///     `<ws>/.mcp.json` / `<ws>/.kimi-code/mcp.json`
     #[serde(default)]
     pub auto_inject_mcp: bool,
     /// If true, the host installs a workspace-local Stop hook that runs
@@ -528,8 +520,15 @@ impl PluginRegistry {
                 "reasonix.toml",
                 include_str!("../../../cli-plugins/reasonix.toml"),
             ),
-            ("zulu.toml", include_str!("../../../cli-plugins/zulu.toml")),
             ("kimi.toml", include_str!("../../../cli-plugins/kimi.toml")),
+            (
+                "codex-acp.toml",
+                include_str!("../../../cli-plugins/codex-acp.toml"),
+            ),
+            (
+                "claude-acp.toml",
+                include_str!("../../../cli-plugins/claude-acp.toml"),
+            ),
         ];
         let mut plugins: HashMap<String, CliPlugin> = HashMap::new();
         for (name, content) in BUILTIN {
@@ -734,37 +733,6 @@ mod tests {
             "reasonix must NOT block DEEPSEEK_ (it needs the key)"
         );
 
-        // zulu (Comate, HTTP/SSE): driven over `zulu serve`. MCP written to
-        // `.comate/mcp.json` (zulu's kernel reads that); no trust gate, NO Stop
-        // hook, license billing. Model is per-request so model_args is EMPTY.
-        let zulu = reg.get("zulu").expect("zulu plugin present");
-        assert_eq!(zulu.trust_format, TrustFormat::None);
-        assert_eq!(zulu.mcp_format, McpFormat::ZuluMcpJson);
-        assert_eq!(zulu.stop_hook_format, StopHookFormat::None);
-        assert_eq!(zulu.input_delivery, InputDelivery::ZuluServeHttp);
-        assert_eq!(zulu.billing_surface, BillingSurface::License);
-        assert!(
-            zulu.auto_inject_mcp,
-            "zulu injects swarm MCP via .comate/mcp.json"
-        );
-        assert!(
-            !zulu.auto_inject_stop_hook,
-            "zulu uses serve SSE Completed status, not a Stop hook"
-        );
-        assert!(
-            !zulu.native_tiers,
-            "zulu's 14 models aren't opus/sonnet/haiku tiers"
-        );
-        assert!(
-            zulu.model_args.is_empty(),
-            "zulu model is per-request (POST body), not a spawn arg"
-        );
-        assert_eq!(zulu.default_args, vec!["serve"]);
-        assert!(
-            zulu.blocked_env_prefixes.is_empty(),
-            "zulu passes the license explicitly; nothing ambient to block"
-        );
-
         // kimi (Kimi Code, interactive PTY like claude/codex): MCP via
         // project-level `.kimi-code/mcp.json`; no trust gate; Stop hook is ONE
         // managed entry in the USER-LEVEL config.toml (kimi has no
@@ -897,10 +865,6 @@ mod tests {
             "reasonix is the ONLY plugin that receives DEEPSEEK_*"
         );
         assert!(
-            zulu.provider_env_prefixes.is_empty(),
-            "zulu auth is the explicit license argv, never an ambient key"
-        );
-        assert!(
             kimi.provider_env_prefixes.is_empty(),
             "kimi rides OAuth from ~/.kimi-code; KIMI_MODEL_* stays blocked"
         );
@@ -1029,12 +993,13 @@ binary="x"
         // builtin floor (load_layered seeds builtins first), so it's present too.
         assert!(reg.get("opencode").is_some(), "opencode from builtin floor");
         assert!(reg.get("reasonix").is_some(), "reasonix from builtin floor");
-        assert!(reg.get("zulu").is_some(), "zulu from builtin floor");
         assert!(reg.get("kimi").is_some(), "kimi from builtin floor");
+        assert!(reg.get("codex-acp").is_some(), "codex-acp from builtin floor");
+        assert!(reg.get("claude-acp").is_some(), "claude-acp from builtin floor");
         assert_eq!(
             reg.list().len(),
-            7,
-            "claude + codex + gemini + opencode(builtin) + reasonix(builtin) + zulu(builtin) + kimi(builtin)"
+            8,
+            "claude + codex + gemini + opencode(builtin) + reasonix(builtin) + kimi(builtin) + codex-acp(builtin) + claude-acp(builtin)"
         );
     }
 
@@ -1064,12 +1029,13 @@ binary="x"
         assert!(reg.get("codex").is_some(), "codex stays from builtins");
         assert!(reg.get("opencode").is_some(), "opencode stays from builtins");
         assert!(reg.get("reasonix").is_some(), "reasonix stays from builtins");
-        assert!(reg.get("zulu").is_some(), "zulu stays from builtins");
         assert!(reg.get("kimi").is_some(), "kimi stays from builtins");
+        assert!(reg.get("codex-acp").is_some(), "codex-acp stays from builtins");
+        assert!(reg.get("claude-acp").is_some(), "claude-acp stays from builtins");
         assert_eq!(
             reg.list().len(),
-            6,
-            "claude(dir) + codex(builtin) + opencode(builtin) + reasonix(builtin) + zulu(builtin) + kimi(builtin)"
+            7,
+            "claude(dir) + codex(builtin) + opencode(builtin) + reasonix(builtin) + kimi(builtin) + codex-acp(builtin) + claude-acp(builtin)"
         );
 
         // All-absent layers → fall back to the builtin catalog, not empty.
@@ -1078,8 +1044,9 @@ binary="x"
         assert!(only_builtins.get("codex").is_some());
         assert!(only_builtins.get("opencode").is_some());
         assert!(only_builtins.get("reasonix").is_some());
-        assert!(only_builtins.get("zulu").is_some());
         assert!(only_builtins.get("kimi").is_some());
-        assert_eq!(only_builtins.list().len(), 6, "builtins are the floor");
+        assert!(only_builtins.get("codex-acp").is_some());
+        assert!(only_builtins.get("claude-acp").is_some());
+        assert_eq!(only_builtins.list().len(), 7, "builtins are the floor");
     }
 }

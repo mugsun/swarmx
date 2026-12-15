@@ -1,7 +1,7 @@
 //! Claim / peek pending mailbox wakes and attach the B1 continuation.
 //!
 //! HTTP `POST /api/message/consume_wakes`, PTY/opencode kicks, and the
-//! reasonix/zulu HTTP clients all go through here (or through the HTTP
+//! reasonix HTTP clients all go through here (or through the HTTP
 //! endpoint that wraps [`claim`]). The continuation string lives on
 //! [`swarmx_protocol::rest::ConsumeWakesResponse`] — this module only
 //! fills `ids` + `wakes`.

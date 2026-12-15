@@ -23,7 +23,7 @@ Use this skill before editing provider transports, plugin manifests, orchestrati
 2. If adding structured transport for Codex, start with protocol plumbing behind an explicit opt-in flag (design: `docs/design/codex-app-server-opt-in.md`). Do **not** add a default spawn path that replaces PTY.
 3. Deliver live turns via `crates/swarmx-server/src/input_delivery.rs`
    (`deliver_wake_turn` / `deliver_bootstrap_engine`) — callers must not
-   re-derive the zulu → reasonix → opencode → keystroke cascade.
+   re-derive the reasonix → opencode → keystroke cascade.
 4. Wire only a narrow, opt-in route before replacing any normal spawn path.
 5. For Goal Mode or orchestration state, keep storage/API/UI aligned:
    - migration in `crates/swarmx-storage/migrations/`

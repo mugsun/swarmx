@@ -1,0 +1,40 @@
+# Claude Agent via ACP (Agent Client Protocol) — structured stdio transport.
+#
+# The same Claude agent as claude.toml, driven through the Zed-registry ACP
+# adapter (`@zed-industries/claude-agent-acp`) instead of the interactive
+# TUI: swarmx spawns the adapter as a direct (non-PTY) child and speaks
+# JSON-RPC over its stdio — `initialize` → `session/new` (cwd +
+# mcpServers carrying swarmx-swarm) → `session/prompt` per turn, with
+# `session/update` notifications streamed back as activity. See
+# `crate::acp_serve`.
+#
+# BILLING: unlike the PTY plugin (your Claude subscription, identical to a
+# hand-run terminal), the ACP adapter runs on the Claude Agent SDK surface =
+# API-credit billing. Hence agent-sdk-credits + explicit opt-in: swarmx
+# refuses to spawn until the user acknowledges the paid transport
+# (SWARMX_ALLOW_PAID_TRANSPORT=1). Auth is inherited by the SDK (ANTHROPIC_API_KEY
+# is forwarded to this child via the ANTHROPIC_ provider prefix — the one
+# sanctioned exception to the "no ANTHROPIC_* in children" rule, pinned by
+# the provider-env isolation matrix test).
+id = "claude-acp"
+display_name = "Claude (ACP)"
+binary = "claude-agent-acp"
+default_args = []
+home_env = "HOME"
+billing_surface = "agent-sdk-credits"
+requires_explicit_billing_opt_in = true
+blocked_env_prefixes = []
+provider_env_prefixes = ["ANTHROPIC_"]
+auto_trust_workspace = false
+trust_format = "none"
+auto_inject_mcp = false
+mcp_format = "none"
+auto_inject_stop_hook = false
+stop_hook_format = "none"
+auto_dismiss_update = false
+input_delivery = "acp-stdio"
+input_settle_ms = 0
+bracketed_paste = false
+model_args = []
+native_tiers = false
+effort_args = []

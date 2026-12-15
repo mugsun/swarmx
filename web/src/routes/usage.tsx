@@ -146,7 +146,7 @@ export default function UsageRoute() {
         setData(d);
         setErr(false);
         setUpdatedAt(Date.now());
-        // 引擎覆盖名单搭同一趟轮询:页面开着时新 spawn 的 zulu 成员也能
+        // 引擎覆盖名单搭同一趟轮询:页面开着时新 spawn 的成员也能
         // 及时出现「不计入」行。失败只丢诚实提示,绝不拖垮用量数字。
         api
           .listAgents()
@@ -347,7 +347,7 @@ export default function UsageRoute() {
     () => new Map(workspaces.map((w) => [w.id, w])),
     [workspaces],
   );
-  // F1 诚实性:当前筛选范围内、引擎未被采集(opencode/reasonix/zulu…)的
+  // F1 诚实性:当前筛选范围内、引擎未被采集(opencode/reasonix…)的
   // agent。他们永远不会出现在 by_agent 里(后端不 tail 其 transcript),而
   // "整行缺席"读起来像"没花钱" —— 所以挑出来单独渲染:表里补「不计入」行,
   // 费用汇总旁挂小字说明。无 workspace_id 的历史行只在"全部"视图计入。
@@ -507,7 +507,7 @@ export default function UsageRoute() {
               hint={t("usage.emptyHint")}
               primaryAction={{ label: t("usage.emptyAction"), href: "/chat" }}
             />
-            {/* F1: 纯未采集引擎(如全 zulu)的空间事件数恒为 0 —— 空态旁必须
+            {/* F1: 纯未采集引擎的空间事件数恒为 0 —— 空态旁必须
                 交代"不是没花钱,是这些引擎不统计",否则空态读起来像免费。 */}
             {uncollectedNames.length > 0 && (
               <p className="-mt-4 text-center font-caption text-[11px] text-foreground-tertiary">

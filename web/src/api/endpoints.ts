@@ -48,15 +48,6 @@ export const apiRoutes = {
     install: (id: string) =>
       endpoint("plugins.install", "POST", `/api/plugins/${encodeURIComponent(id)}/install`),
   },
-  /** Comate Zulu SaaS license (zulu engine credential). */
-  comate: {
-    get: () => endpoint("comate.get", "GET", "/api/comate"),
-    put: () => endpoint("comate.put", "PUT", "/api/comate"),
-  },
-  /** zulu's model roster under the configured license (one key → N models). */
-  zulu: {
-    models: () => endpoint("zulu.models", "GET", "/api/zulu/models"),
-  },
   mcp: {
     env: () => endpoint("mcp.env", "GET", "/api/mcp/env"),
     status: () => endpoint("mcp.status", "GET", "/api/mcp/status"),
@@ -179,8 +170,6 @@ export const apiRoutes = {
       endpoint("workspaces.judgeFusion", "POST", `/api/workspaces/${encodeURIComponent(id)}/fusion/${encodeURIComponent(bid)}/judge${auto ? `?auto=true${synthesize ? "&synthesize=true" : ""}` : ""}`),
     decideFusion: (id: string, bid: string) =>
       endpoint("workspaces.decideFusion", "POST", `/api/workspaces/${encodeURIComponent(id)}/fusion/${encodeURIComponent(bid)}/decide`),
-    fusionConsult: (id: string) =>
-      endpoint("workspaces.fusionConsult", "POST", `/api/workspaces/${encodeURIComponent(id)}/fusion-consult`),
   },
   prompt: {
     optimize: () => endpoint("prompt.optimize", "POST", "/api/prompt/optimize"),

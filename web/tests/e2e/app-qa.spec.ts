@@ -151,7 +151,7 @@ test("create workspace dialog keeps form controls named and labelled", async ({ 
   await page.waitForLoadState("domcontentloaded");
   await page.keyboard.press("Control+K");
   const palette = page.getByRole("dialog", {
-    name: /搜索命令、跳转、唤醒 agent|Search commands/,
+    name: /搜索命令、跳转、叫醒成员|Search commands/,
   });
   await palette.getByRole("combobox").fill("workspace");
   const newWorkspaceOption = palette.getByRole("option", {
@@ -178,6 +178,10 @@ test("usage pricing table is visible and editable without saving", async ({ page
   await page.goto("/usage");
   await expect(page.getByRole("heading", { name: /用量 \/ 成本|Usage \/ Cost/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /价目表|Pricing table/ })).toBeVisible();
+  // The editable rates live in the collapsed "Advanced" pricing section.
+  await page
+    .getByRole("button", { name: /价目表.*高级|Pricing table.*Advanced/ })
+    .click();
   const firstRate = page.locator('input[name^="pricing-"][name$="-input"]').first();
   await expect(firstRate).toBeVisible();
   await firstRate.fill("1.234");
@@ -192,6 +196,10 @@ test("usage pricing reset requires confirmation", async ({ page }) => {
   });
   await page.goto("/usage");
   await expect(page.getByRole("heading", { name: /价目表|Pricing table/ })).toBeVisible();
+  // Reset lives in the collapsed "Advanced" pricing section — expand first.
+  await page
+    .getByRole("button", { name: /价目表.*高级|Pricing table.*Advanced/ })
+    .click();
   await page.getByRole("button", { name: /恢复默认|Reset default/ }).click();
   const dialog = page.getByRole("dialog", {
     name: /恢复内置价目表|Reset to built-in pricing/,
@@ -260,9 +268,9 @@ test("privacy clear local data requires app confirmation", async ({ page }) => {
   });
 
   await page.goto("/settings/privacy");
-  await page.getByRole("button", { name: /清空 swarmx:\*|Clear swarmx:\*/ }).click();
+  await page.getByRole("button", { name: /清空本机偏好|Clear swarmx:\*/ }).click();
   const dialog = page.getByRole("dialog", {
-    name: /清空本地数据|Clear local data/,
+    name: /清空本机偏好|Clear local data/,
   });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(/不可撤销|can't be undone/);

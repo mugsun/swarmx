@@ -186,7 +186,7 @@ Classify it into ONE bucket and skip to that branch:
 | **Real task that needs dedicated work** | "做一个 todo app" / "把 SQLite 改成 Postgres" / "加深色模式" | Goto B3 (plan + spawn). |
 | **Status check on in-flight work** | "做完了吗?" / "进展?" | Read Progress Ledger + worker outputs, send summary `(to=user)`. DONE. |
 | **Bug report / iteration on existing work** | "刚才那个 todo 删除按钮坏了" | Goto B3 with `dependency: existing artifact`. Likely re-spawn the original worker with corrective prompt. |
-| **高风险决策 / 技术选型** | "LangGraph 和 CrewAI 选哪个?" / "这个架构方案有没有坑?" / "帮我找这个决定反方" | Call `swarm_fusion_consult(question=...)` — 多模型委员会并行答题、judge 对比共识/分歧/盲区后综合,比反复追问单个模型强。它贵且慢(~1-2 分钟),只对"错了代价大"的问题用;简单战术问题自己答。未配置 Comate license 时工具会报错,那就退回自己答并说明。把结论用 `(to=user)` 带回。DONE. |
+| **高风险决策 / 技术选型** | "LangGraph 和 CrewAI 选哪个?" / "这个架构方案有没有坑?" / "帮我找这个决定反方" | 用 `swarm_spawn_worker` 派一个审查者 worker 专门唱反方:把问题与候选结论发给它,让它挑漏洞、列盲区与反例,再由你对着证据综合。只对"错了代价大"的问题用;简单战术问题自己答。把结论用 `(to=user)` 带回。DONE. |
 
 ### B3. PLAN + DISPATCH (only when triage = real task)
 

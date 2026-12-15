@@ -26,7 +26,6 @@
 //! really kills the process trees behind the rows the orphan sweep settled.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use swarmx_protocol::ws_swarm::{AgentState, SwarmEvent};
@@ -546,10 +545,30 @@ mod tests {
     use crate::registry::{AgentChannel, Lifecycle};
     use swarmx_pty::{PtyBridge, PtyHandles, SpawnOpts};
     use std::collections::HashMap;
+    use std::sync::Arc;
     use std::sync::atomic::AtomicBool;
 
     fn slot_for(cmd: &str) -> Arc<Mutex<AgentSlot>> {
         Arc::new(Mutex::new(agent_slot_for(cmd)))
+    }
+
+    /// Wait until a just-spawned `sleep` child has exec'd. In the fork→exec
+    /// window `/proc/<pid>/cmdline` still shows the PARENT's argv (this test
+    /// binary — which contains "swarmx"), so reading it early makes
+    /// `cmdline_matches_agent` match for the wrong reason. Flaked on CI
+    /// (`orphan_reap_refuses_cmdline_mismatch` got `Killed` instead of
+    /// `IdentityMismatch`) where the 2-core runner schedules the child late.
+    fn wait_child_exec_sleep(pid: u32) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            match read_cmdline(pid as libc::pid_t) {
+                Some(c) if c.contains("sleep") => break,
+                _ if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(10))
+                }
+                _ => break,
+            }
+        }
     }
 
     fn agent_slot_for(cmd: &str) -> AgentSlot {
@@ -581,7 +600,6 @@ mod tests {
             mcp_ready: tokio::sync::watch::channel(false).0,
             tui_http_port: None,
             serve_http_port: None,
-            zulu: None,
             live_delivery: crate::input_delivery::LiveDelivery::Keystroke,
         }
     }
@@ -782,6 +800,7 @@ mod tests {
         // ("/bin/sh -c sleep 60") matches the recorded cli name.
         let slot = slot_for("sleep 60");
         let pid = slot.lock().shim_pid().expect("child pid");
+        wait_child_exec_sleep(pid);
         let orphan = OrphanedAgentProcess {
             id: "sleep-orch1".into(), // deliberately NOT in the cmdline
             cli: "sleep".into(),
@@ -811,6 +830,7 @@ mod tests {
         // in its cmdline → the pid must have been recycled; leave it running.
         let slot = slot_for("sleep 60");
         let pid = slot.lock().shim_pid().expect("child pid");
+        wait_child_exec_sleep(pid);
         let orphan = OrphanedAgentProcess {
             id: "zzz-nomatch".into(),
             cli: "definitely-not-matching".into(),
@@ -833,6 +853,7 @@ mod tests {
         // another recycled-pid shape that must not be killed.
         let slot = slot_for("sleep 60");
         let pid = slot.lock().shim_pid().expect("child pid");
+        wait_child_exec_sleep(pid);
         let orphan = OrphanedAgentProcess {
             id: "sleep-orch2".into(),
             cli: "sleep".into(),
@@ -869,6 +890,7 @@ mod tests {
         let store = test_store(&dir).await;
         let slot = slot_for("sleep 60");
         let pid = slot.lock().shim_pid().expect("child pid");
+        wait_child_exec_sleep(pid);
         store
             .record_agent_spawn(spawn_agent_row("sleep-zz1", "sleep"))
             .await

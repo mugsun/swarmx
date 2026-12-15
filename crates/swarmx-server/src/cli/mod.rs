@@ -1,6 +1,6 @@
 //! Per-CLI **pre-spawn** adapters (honest scope — see CONTEXT.md `EngineAdapter`).
 //!
-//! swarmx drives several coding CLIs — claude, codex, opencode, reasonix, zulu,
+//! swarmx drives several coding CLIs — claude, codex, opencode, reasonix,
 //! kimi — through one spawn pipeline. What lives here is ONLY what those CLIs
 //! disagree on **before** the process is up:
 //!   - where per-workspace trust is recorded,
@@ -14,7 +14,7 @@
 //!     [`crate::input_delivery`] (TurnDelivery);
 //!   - serve / TUI port allocation → [`crate::spawn`] matching
 //!     [`crate::plugins::InputDelivery`];
-//!   - reasonix / zulu / opencode drivers → `reasonix_serve` / `zulu_serve` /
+//!   - reasonix / opencode drivers → `reasonix_serve` /
 //!     `opencode_tui`.
 //!
 //! The GENERIC machinery (PTY pump, ready-plan dialog answerer, health scanner,
@@ -32,7 +32,6 @@ pub mod claude;
 pub mod codex;
 pub mod opencode;
 pub mod reasonix;
-pub mod zulu;
 pub mod kimi;
 
 use crate::plugins::{CliPlugin, McpFormat, TrustFormat};
@@ -118,7 +117,6 @@ pub fn adapter_for(plugin: &CliPlugin) -> &'static dyn CliAdapter {
         McpFormat::CodexGlobalToml => &codex::CodexAdapter,
         McpFormat::OpencodeJson => &opencode::OpencodeAdapter,
         McpFormat::ReasonixMcpJson => &reasonix::ReasonixAdapter,
-        McpFormat::ZuluMcpJson => &zulu::ZuluAdapter,
         McpFormat::KimiMcpJson => &kimi::KimiAdapter,
         // No MCP format declared: still route by trust format so a trust-only
         // CLI lands on the right family; otherwise the generic floor.
