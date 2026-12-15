@@ -525,6 +525,10 @@ impl PluginRegistry {
                 "codex-acp.toml",
                 include_str!("../../../cli-plugins/codex-acp.toml"),
             ),
+            (
+                "claude-acp.toml",
+                include_str!("../../../cli-plugins/claude-acp.toml"),
+            ),
         ];
         let mut plugins: HashMap<String, CliPlugin> = HashMap::new();
         for (name, content) in BUILTIN {
@@ -991,10 +995,11 @@ binary="x"
         assert!(reg.get("reasonix").is_some(), "reasonix from builtin floor");
         assert!(reg.get("kimi").is_some(), "kimi from builtin floor");
         assert!(reg.get("codex-acp").is_some(), "codex-acp from builtin floor");
+        assert!(reg.get("claude-acp").is_some(), "claude-acp from builtin floor");
         assert_eq!(
             reg.list().len(),
-            7,
-            "claude + codex + gemini + opencode(builtin) + reasonix(builtin) + kimi(builtin) + codex-acp(builtin)"
+            8,
+            "claude + codex + gemini + opencode(builtin) + reasonix(builtin) + kimi(builtin) + codex-acp(builtin) + claude-acp(builtin)"
         );
     }
 
@@ -1026,10 +1031,11 @@ binary="x"
         assert!(reg.get("reasonix").is_some(), "reasonix stays from builtins");
         assert!(reg.get("kimi").is_some(), "kimi stays from builtins");
         assert!(reg.get("codex-acp").is_some(), "codex-acp stays from builtins");
+        assert!(reg.get("claude-acp").is_some(), "claude-acp stays from builtins");
         assert_eq!(
             reg.list().len(),
-            6,
-            "claude(dir) + codex(builtin) + opencode(builtin) + reasonix(builtin) + kimi(builtin) + codex-acp(builtin)"
+            7,
+            "claude(dir) + codex(builtin) + opencode(builtin) + reasonix(builtin) + kimi(builtin) + codex-acp(builtin) + claude-acp(builtin)"
         );
 
         // All-absent layers → fall back to the builtin catalog, not empty.
@@ -1040,6 +1046,7 @@ binary="x"
         assert!(only_builtins.get("reasonix").is_some());
         assert!(only_builtins.get("kimi").is_some());
         assert!(only_builtins.get("codex-acp").is_some());
-        assert_eq!(only_builtins.list().len(), 6, "builtins are the floor");
+        assert!(only_builtins.get("claude-acp").is_some());
+        assert_eq!(only_builtins.list().len(), 7, "builtins are the floor");
     }
 }

@@ -374,20 +374,30 @@ fn auth_method(init: &Value) -> String {
         .and_then(|m| m.as_array())
         .cloned()
         .unwrap_or_default();
-    let has_env_key = std::env::var_os("CODEX_API_KEY").is_some();
-    if has_env_key {
-        for m in &methods {
-            if m.get("type").and_then(|t| t.as_str()) == Some("env_var") {
-                if let Some(id) = m.get("id").and_then(|i| i.as_str()) {
-                    return id.to_string();
-                }
+    for m in &methods {
+        if m.get("type").and_then(|t| t.as_str()) != Some("env_var") {
+            continue;
+        }
+        let vars = m
+            .pointer("/vars")
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
+        let env_ready = vars.iter().any(|v| {
+            v.get("name")
+                .and_then(|n| n.as_str())
+                .is_some_and(|name| std::env::var_os(name).is_some())
+        });
+        if env_ready {
+            if let Some(id) = m.get("id").and_then(|i| i.as_str()) {
+                return id.to_string();
             }
         }
     }
     methods
         .first()
         .and_then(|m| m.get("id").and_then(|i| i.as_str()))
-        .unwrap_or("chatgpt")
+        .unwrap_or_default()
         .to_string()
 }
 
@@ -617,7 +627,7 @@ pub fn spawn_acp_agent(
                             }
                             Err(_) => {
                                 anyhow::bail!(
-                                    "ACP authenticate timed out (method={method_id});                                      log the CLI in first (e.g. `codex login`) or set CODEX_API_KEY"
+                                    "ACP authenticate timed out (method={method_id});                                      log the CLI in first (e.g. `codex login` / `claude login`) or set its API-key env var"
                                 )
                             }
                         }
@@ -773,6 +783,22 @@ for line in sys.stdin:
         assert_eq!(handle.session_id().as_deref(), Some("fake-session-1"));
 
         slot.kill();
+    }
+
+    #[test]
+    fn claude_acp_plugin_declares_sdk_billing() {
+        let reg = crate::plugins::PluginRegistry::builtin();
+        let p = reg.get("claude-acp").expect("claude-acp builtin plugin");
+        assert_eq!(p.input_delivery, crate::plugins::InputDelivery::AcpStdio);
+        assert_eq!(
+            p.billing_surface,
+            crate::plugins::BillingSurface::AgentSdkCredits
+        );
+        assert!(
+            p.requires_explicit_billing_opt_in,
+            "SDK credit billing must require explicit opt-in"
+        );
+        assert_eq!(p.provider_env_prefixes, vec!["ANTHROPIC_"]);
     }
 
     #[test]

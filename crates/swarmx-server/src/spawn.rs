@@ -1380,16 +1380,22 @@ mod billing_policy_tests {
     fn provider_env_isolation_matrix_across_shipped_plugins() {
         let reg = crate::plugins::PluginRegistry::builtin();
         let get = |id: &str| reg.get(id).unwrap_or_else(|| panic!("{id} plugin present"));
-        let all = ["claude", "codex", "opencode", "reasonix", "kimi", "codex-acp"];
+        let all = ["claude", "codex", "opencode", "reasonix", "kimi", "codex-acp", "claude-acp"];
 
         for id in all {
-            assert!(
-                !forward_provider_env(get(id), "ANTHROPIC_API_KEY"),
-                "ANTHROPIC_API_KEY must not enter the {id} child"
+            // claude-acp is the ONE sanctioned exception: the ACP adapter's
+            // SDK auth IS the ANTHROPIC_* env (its billing surface is
+            // agent-sdk-credits + explicit opt-in, enforced separately).
+            let expect = id == "claude-acp";
+            assert_eq!(
+                forward_provider_env(get(id), "ANTHROPIC_API_KEY"),
+                expect,
+                "ANTHROPIC_API_KEY reaches claude-acp only, not {id}"
             );
-            assert!(
-                !forward_provider_env(get(id), "ANTHROPIC_BASE_URL"),
-                "ANTHROPIC_BASE_URL must not enter the {id} child"
+            assert_eq!(
+                forward_provider_env(get(id), "ANTHROPIC_BASE_URL"),
+                expect,
+                "ANTHROPIC_BASE_URL reaches claude-acp only, not {id}"
             );
         }
         for id in all {
