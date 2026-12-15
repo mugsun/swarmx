@@ -51,11 +51,6 @@ pub fn router() -> Router<AppState> {
         )
         .route("/api/mcp/env", get(super::mcp_admin::mcp_env))
         .route("/api/mcp/status", get(super::mcp_admin::mcp_status))
-        .route(
-            "/api/comate",
-            get(super::comate::get_license).put(super::comate::put_license),
-        )
-        .route("/api/zulu/models", get(super::comate::zulu_models))
         .route("/api/mcp/install", post(super::mcp_admin::mcp_install))
         .route("/api/mcp/uninstall", post(super::mcp_admin::mcp_uninstall))
         .route(
@@ -157,10 +152,6 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/workspaces/:id/fusion/:bid/decide",
             post(super::workspaces::decide_fusion_handler),
-        )
-        .route(
-            "/api/workspaces/:id/fusion-consult",
-            post(super::workspaces::fusion_consult_handler),
         )
         .route("/api/spells", get(super::rest::list_spells))
         .route("/api/spell/run", post(super::rest::run_spell))

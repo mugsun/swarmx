@@ -42,7 +42,6 @@ import {
   SunMoon,
   Swords,
   Terminal as TerminalIcon,
-  Users,
   Zap,
 } from "lucide-react";
 import { api, ApiError } from "../api/http";
@@ -100,7 +99,6 @@ const WORKSPACE_VIEWS = [
   { id: "dag", labelKey: "chat.tabs.dag", icon: GitBranch, suffix: "/dag" },
   { id: "ledger", labelKey: "chat.tabs.ledger", icon: ClipboardList, suffix: "/ledger" },
   { id: "fusion", labelKey: "chat.tabs.fusion", icon: Swords, suffix: "/fusion" },
-  { id: "consult", labelKey: "chat.tabs.consult", icon: Users, suffix: "/consult" },
   { id: "replays", labelKey: "chat.tabs.replays", icon: Play, suffix: "/replays" },
 ] as const;
 

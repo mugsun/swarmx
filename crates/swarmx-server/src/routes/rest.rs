@@ -491,16 +491,6 @@ fn install_hint_for(p: &CliPlugin) -> Option<CliInstallHint> {
             verify_command: Some("reasonix version".to_string()),
             login_command: Some("reasonix setup".to_string()),
         }),
-        "zulu" => Some(CliInstallHint {
-            title: "Install Comate Zulu".to_string(),
-            summary: "多模型编码 CLI —— 一把 Comate license 跑十余个模型（多模对比 / \
-                      竞赛的多模型来源）。npm 全局安装后，在下方填入 Comate license 即可。"
-                .to_string(),
-            docs_url: "https://www.npmjs.com/package/@comate/zulu".to_string(),
-            commands: vec!["npm install -g @comate/zulu".to_string()],
-            verify_command: Some("zulu --version".to_string()),
-            login_command: None,
-        }),
         "kimi" => Some(CliInstallHint {
             title: "Install Kimi Code".to_string(),
             summary: "Official install script first (no Node.js required); npm is the \
@@ -1627,7 +1617,7 @@ pub async fn list_agents(State(state): State<AppState>) -> impl IntoResponse {
                         }
                         // Live-activity guard: the persisted `last_activity_at`
                         // is only stamped by the transcript tailer (claude/
-                        // codex) — opencode/reasonix/zulu report tool activity
+                        // codex) — opencode/reasonix report tool activity
                         // over the ingress POST, which feeds the in-memory ring
                         // (and WS) but NOT that column. Without this check a
                         // mid-turn opencode worker that received mail minutes

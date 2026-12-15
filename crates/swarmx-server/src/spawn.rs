@@ -154,7 +154,7 @@ pub fn spawn_agent(
     argv.push(shim_path.to_string_lossy().into_owned());
     // Resolve the CLI to an absolute, PATHEXT-aware path before handing it to the
     // shim (which execs it via std Command). On Windows the npm-installed CLIs are
-    // `claude.cmd`/`zulu.cmd` etc. and std only searches for `.exe`, so a bare
+    // `claude.cmd`/`kimi.cmd` etc. and std only searches for `.exe`, so a bare
     // name never launches; resolve_executable finds the `.cmd`. On unix this is
     // the absolute path (or the bare-name fallback) — behaviour unchanged.
     argv.push(
@@ -164,15 +164,6 @@ pub fn spawn_agent(
     );
     argv.extend(plugin.default_args.iter().cloned());
 
-    // zulu resolves its model PER-REQUEST (not an argv — see cli-plugins/
-    // zulu.toml), so capture the resolved value here for the ZuluConv the
-    // serve driver reads. No-op for every other CLI.
-    let zulu_model = if plugin.input_delivery == crate::plugins::InputDelivery::ZuluServeHttp {
-        model.clone().or_else(|| plugin.default_model.clone())
-    } else {
-        None
-    };
-
     // L5c model overlay: a model passed at spawn time (REST/MCP) wins over the
     // plugin's default_model. The flag itself (claude & codex both use
     // `--model <v>`) lives in the manifest's `model_args` template, not here —
@@ -181,12 +172,6 @@ pub fn spawn_agent(
         Some(m) if !plugin.model_args.is_empty() => {
             argv.extend(model_overlay_args(&m, &plugin.model_args));
             tracing::info!(agent = %agent_id, model = %m, "model overlay applied");
-        }
-        Some(m) if plugin.input_delivery == crate::plugins::InputDelivery::ZuluServeHttp => {
-            // zulu resolves its model per-request (captured into ZuluConv above),
-            // so an empty model_args is BY DESIGN — not the misconfiguration the
-            // warn below flags. Nothing to add to argv.
-            tracing::debug!(agent = %agent_id, model = %m, "zulu model rides on the serve request, not argv");
         }
         Some(m) => tracing::warn!(
             agent = %agent_id, model = %m,
@@ -264,43 +249,6 @@ pub fn spawn_agent(
             None => tracing::warn!(
                 agent = %agent_id,
                 "could not allocate a serve HTTP control port for reasonix; \
-                 bootstrap/wake delivery will fail"
-            ),
-        }
-    }
-
-    // zulu (Comate) is driven over `zulu serve` HTTP+SSE. Alloc a port passed
-    // as `--host 127.0.0.1 --port <port>` (not reasonix's `--addr`). The model
-    // is per-request, so it rides on the ZuluConv (with the license + cwd) the
-    // bootstrap/wake driver reads, NOT the argv. License via `-l` from
-    // COMATE_LICENSE for now (P1.4 wires the settings-page source). See
-    // `crate::zulu_serve`.
-    let mut zulu_conv: Option<std::sync::Arc<crate::zulu_serve::ZuluConv>> = None;
-    if plugin.input_delivery == crate::plugins::InputDelivery::ZuluServeHttp {
-        match alloc_ephemeral_port() {
-            Some(port) => {
-                argv.push("--host".into());
-                argv.push("127.0.0.1".into());
-                argv.push("--port".into());
-                argv.push(port.to_string());
-                let license = crate::comate::load_license();
-                if !license.is_empty() {
-                    argv.push("-l".into());
-                    argv.push(license.clone());
-                }
-                serve_http_port = Some(port);
-                zulu_conv = Some(std::sync::Arc::new(crate::zulu_serve::ZuluConv::new(
-                    port,
-                    zulu_model.clone().unwrap_or_default(),
-                    license,
-                    workspace.to_string_lossy().into_owned(),
-                    server_url.to_string(),
-                )));
-                tracing::info!(agent = %agent_id, port, "zulu serve HTTP control port allocated");
-            }
-            None => tracing::warn!(
-                agent = %agent_id,
-                "could not allocate a serve HTTP control port for zulu; \
                  bootstrap/wake delivery will fail"
             ),
         }
@@ -494,14 +442,11 @@ pub fn spawn_agent(
         // any subscriber exists, so an early ping is never lost.
         mcp_ready: tokio::sync::watch::channel(false).0,
         tui_http_port,
-        // reasonix *and* zulu listen here; the discriminant is `live_delivery`.
         serve_http_port,
-        zulu: zulu_conv.clone(),
         live_delivery: crate::input_delivery::LiveDelivery::at_spawn(
             plugin.input_delivery,
             tui_http_port,
             serve_http_port,
-            zulu_conv,
             &workspace.to_string_lossy(),
         ),
     };
@@ -1420,7 +1365,7 @@ mod billing_policy_tests {
     fn provider_env_isolation_matrix_across_shipped_plugins() {
         let reg = crate::plugins::PluginRegistry::builtin();
         let get = |id: &str| reg.get(id).unwrap_or_else(|| panic!("{id} plugin present"));
-        let all = ["claude", "codex", "opencode", "reasonix", "zulu", "kimi"];
+        let all = ["claude", "codex", "opencode", "reasonix", "kimi"];
 
         for id in all {
             assert!(

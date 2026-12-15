@@ -7,7 +7,7 @@
  *    is at least the shown number, never less.
  *  - zero events → render nothing (a fresh room must not show a fake $0) —
  *    EXCEPT when the workspace has live members on uncollected engines
- *    (opencode/reasonix/zulu…, see lib/usageCoverage.ts): their spend is
+ *    (opencode/reasonix…, see lib/usageCoverage.ts): their spend is
  *    never scraped, so the chip shows 「暂不统计」 instead of vanishing —
  *    disappearing would read as "these agents are free" (F1).
  *  - tooltip states the number is an estimate, not the subscription bill,

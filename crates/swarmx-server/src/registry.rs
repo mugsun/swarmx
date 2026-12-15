@@ -32,7 +32,7 @@ pub struct Lifecycle {
 
 pub struct AgentSlot {
     /// The PTY carrying this agent's I/O — every CLI (claude/codex/opencode/
-    /// reasonix/zulu/kimi) runs as an interactive TUI scraped over a
+    /// reasonix/kimi) runs as an interactive TUI scraped over a
     /// pseudo-terminal. Consumers go
     /// through the `AgentSlot` methods (`is_alive`, `pty_stream`, `pty_input`,
     /// …) rather than touching the channel directly.
@@ -64,20 +64,16 @@ pub struct AgentSlot {
     /// Allocated opencode `--port`. Handle only — the live channel is
     /// [`Self::live_delivery`]. `None` when this agent is not opencode.
     pub tui_http_port: Option<u16>,
-    /// Allocated `reasonix serve` / `zulu serve` listen port. Handle only —
-    /// those two engines share this field; do **not** infer the channel from
-    /// it. Read [`Self::live_delivery`].
+    /// Allocated `reasonix serve` listen port. Handle only — do **not**
+    /// infer the channel from it. Read [`Self::live_delivery`].
     pub serve_http_port: Option<u16>,
-    /// Allocated zulu conversation handle. Handle only — the live channel is
-    /// [`Self::live_delivery`].
-    pub zulu: Option<Arc<crate::zulu_serve::ZuluConv>>,
     /// Live turn-delivery channel, set once at spawn from the plugin's
     /// declared `InputDelivery` plus the handles above. Callers read this;
     /// they do not re-derive from the Options.
     pub(crate) live_delivery: crate::input_delivery::LiveDelivery,
 }
 
-/// An agent's PTY I/O. Every CLI (claude/codex/opencode/reasonix/zulu/kimi)
+/// An agent's PTY I/O. Every CLI (claude/codex/opencode/reasonix/kimi)
 /// runs as an interactive TUI scraped over a pseudo-terminal. Kept as a
 /// single-variant enum so the
 /// accessor methods below give consumers a stable, channel-agnostic surface.
@@ -153,16 +149,10 @@ impl AgentSlot {
         self.tui_http_port
     }
 
-    /// The `reasonix serve` / `zulu serve` listen port. Handle only — those
-    /// two engines share this field. Channel is [`Self::live_delivery`].
+    /// The `reasonix serve` listen port. Handle only — channel is
+    /// [`Self::live_delivery`].
     pub fn serve_http_port(&self) -> Option<u16> {
         self.serve_http_port
-    }
-
-    /// The per-agent zulu conversation handle (see `zulu` field and
-    /// `crate::zulu_serve`). Handle only — channel is [`Self::live_delivery`].
-    pub fn zulu(&self) -> Option<Arc<crate::zulu_serve::ZuluConv>> {
-        self.zulu.clone()
     }
 
     pub(crate) fn live_delivery(&self) -> crate::input_delivery::LiveDelivery {

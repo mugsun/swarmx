@@ -245,7 +245,7 @@ pub async fn run(args: WakeCheckArgs) -> Result<i32> {
     // re-fetching.
     //
     // B1: `resp.continuation()` is the shared recipe (also used by PTY kick
-    // / reasonix / zulu / opencode). The agent can react without the old
+    // / reasonix / opencode). The agent can react without the old
     // 3–5 serial round-trips (list_messages → list_blackboard →
     // read_blackboard).
     let reason = resp.continuation();

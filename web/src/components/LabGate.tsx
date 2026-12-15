@@ -1,7 +1,7 @@
 /**
  * LabGate — 「实验室功能」路由守卫(R3 形态收敛)。
  *
- * 设置→通用 的 labFeatures 开关(默认 OFF)为关时,深链到 /fusion、/consult
+ * 设置→通用 的 labFeatures 开关(默认 OFF)为关时,深链到 /fusion
  * 不渲染功能本体,只给一句实话 + 去设置开启的入口。功能代码一行没删 ——
  * 这是收敛默认形态(declutter),不是下线;ON 时 children 原样渲染。
  */

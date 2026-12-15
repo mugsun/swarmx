@@ -7,6 +7,20 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Before tagging a release, run `node scripts/bump-version.mjs <x.y.z>` to sync
 the version across all four manifests.
 
+## [Unreleased]
+
+### Removed
+- **Comate/Zulu 引擎整体删除**：`zulu` CLI 适配器、`zulu_serve` HTTP/SSE 驱动、
+  Comate license 存储（`~/.swarmx/comate.json`）与设置页配置卡、`/api/comate` 与
+  `/api/zulu/models` 端点、zulu 一键安装提示。zulu 的唯一鉴权就是 Comate SaaS
+  license，没有它引擎无法运行，故不留半截。
+- **研究委员会（Answer fusion）删除**：多模型并行答题→judge→综合的整链
+  （`fusion.rs`、`POST /api/workspaces/:id/fusion-consult`、MCP 工具
+  `swarm_fusion_consult`、前端多模对比视图与导航入口）。该功能后端只靠 zulu
+  模型面板，引擎删除后无后端可言。高风险决策改由 orchestrator 派审查者
+  worker 唱反方。代码竞赛（Fusion panel/judge 合并）不受影响，autopilot
+  不再回退 zulu 模型（需要至少两个可用 CLI）。
+
 ## [0.3.1] — 2026-08-15
 
 装包用户文案一轮收口：角色显示名改成中文动作系，多页文案去开发黑话，MCP 开关瘦身。

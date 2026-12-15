@@ -130,7 +130,7 @@ function buildBattleReport(opts: {
         `${fmtTokens(usage.totals.input_tokens)} / ${fmtTokens(usage.totals.output_tokens)} · ` +
         `${t("ledger.report.events", { defaultValue: "事件" })} ${usage.totals.events}`,
     );
-    // F1 诚实性:未采集引擎(opencode/reasonix/zulu…)的成员没有任何 usage
+    // F1 诚实性:未采集引擎(opencode/reasonix…)的成员没有任何 usage
     // 记录,上面的费用不含他们的花费 —— 战报必须交代,否则读的人以为
     // 全员花费都在这一行里。
     const missing = uncollectedEngines(members);

@@ -33,7 +33,7 @@ pub fn swarmx_home() -> Option<PathBuf> {
         .filter(|p| !p.as_os_str().is_empty() && p.as_os_str() != "/")
 }
 
-/// Build a `std::process::Command` for a non-PTY **tool** subprocess — `zulu`,
+/// Build a `std::process::Command` for a non-PTY **tool** subprocess — `git`,
 /// `git`, an `sh -c` objective check, a `--help` flag probe, `<cli> mcp add`,
 /// etc. — with the desktop-augmented PATH (and resolved HOME) baked in.
 ///
@@ -41,15 +41,14 @@ pub fn swarmx_home() -> Option<PathBuf> {
 /// Homebrew/npm/cargo-installed tools are invisible to a bare `Command::new`.
 /// Constructing every tool child through this makes "tool subprocesses run with
 /// the augmented PATH" an invariant enforced *by construction* rather than a
-/// line each call site must remember to add — which several forgot (fusion's
-/// `zulu`, the fusion objective gate, the CLI flag probe), silently killing
+/// line each call site must remember to add — which several forgot (the fusion objective gate, the CLI flag probe), silently killing
 /// those features in packaged builds while they worked on the dev machine.
 ///
 /// This is only for utility shell-outs; real agent CLIs spawn through the PTY
 /// path (`spawn.rs`), which sets a per-agent environment of its own.
 pub fn tool_command(program: impl AsRef<OsStr>) -> std::process::Command {
     // Resolve to an absolute, PATHEXT-aware path first so a Windows .cmd/.bat
-    // shim (npm-installed CLIs like `zulu.cmd`) is actually found — std Command
+    // shim (npm-installed CLIs like `kimi.cmd`) is actually found — std Command
     // only appends `.exe` during its own PATH search, never `.cmd`. On unix this
     // returns the absolute path, or falls back to the bare name (which unix PATH
     // search resolves anyway), so behaviour there is unchanged.
@@ -481,8 +480,8 @@ mod tests {
         // A tool subprocess must carry the augmented PATH so a Finder-launched
         // .app (stripped launchd PATH) can still find Homebrew/npm/cargo tools;
         // relying on each call site to remember `.env("PATH", …)` is what let
-        // fusion/zulu and the objective gate silently die when packaged.
-        let cmd = tool_command("zulu");
+        // the objective gate silently die when packaged.
+        let cmd = tool_command("kimi");
         let has_path = cmd
             .get_envs()
             .any(|(k, v)| k == OsStr::new("PATH") && v.is_some());

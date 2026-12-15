@@ -18,7 +18,6 @@ describe("usageIsCollected", () => {
   it("marks uncollected engines as not collected", () => {
     expect(usageIsCollected("opencode")).toBe(false);
     expect(usageIsCollected("reasonix")).toBe(false);
-    expect(usageIsCollected("zulu")).toBe(false);
   });
 
   it("treats null/empty as not collected (never a fake 'covered')", () => {
@@ -33,11 +32,11 @@ describe("uncollectedEngines", () => {
     expect(
       uncollectedEngines([
         { cli: "claude" },
-        { cli: "zulu" },
+        { cli: "reasonix" },
         { cli: "opencode" },
-        { cli: "zulu" },
+        { cli: "reasonix" },
       ]),
-    ).toEqual(["zulu", "opencode"]);
+    ).toEqual(["reasonix", "opencode"]);
   });
 
   it("returns [] when every agent is on a collected engine", () => {

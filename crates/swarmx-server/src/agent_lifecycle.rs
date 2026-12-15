@@ -150,11 +150,11 @@ pub(crate) fn spawn_bootstrap_inject(
                 return;
             }
         };
-        // HTTP serve engines (reasonix documented; zulu same class) connect MCP
+        // HTTP serve engines (reasonix documented) connect MCP
         // clients only AFTER the first submit, so the mcp-ready ping can never
         // arrive before we submit — waiting here would just burn the full
         // fallback every spawn. Keyed off stored LiveDelivery, not
-        // `serve_http_port` (zulu and reasonix share that port field).
+        // `serve_http_port`.
         let skip_mcp_ready = slot_lock.lock().live_delivery().skips_mcp_ready_wait();
         // Subscribe without holding the parking_lot guard across the await.
         let mut mcp_rx = slot_lock.lock().mcp_ready.subscribe();
@@ -255,7 +255,7 @@ pub(crate) fn spawn_bootstrap_inject(
             }
         }
 
-        // Engine-specific first turn (zulu/reasonix drivers, opencode TUI).
+        // Engine-specific first turn (reasonix driver, opencode TUI).
         // Keystroke CLIs fall through to needle wait + PTY paste below.
         match crate::input_delivery::deliver_bootstrap_engine(
             &registry,

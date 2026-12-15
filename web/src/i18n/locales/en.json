@@ -149,7 +149,7 @@
   "welcome": {
     "eyebrow": "AI team workspace",
     "title": "Send an AI team to get something done in your project",
-    "subtitle": "Reuse the AI coding CLIs you've already installed and signed in to (Claude, Codex, OpenCode, Reasonix, Zulu, Kimi…) as one team: you give the goal, Plan breaks it down and assigns the work, members do it and coordinate, then ship — all running locally on your existing subscriptions.",
+    "subtitle": "Reuse the AI coding CLIs you've already installed and signed in to (Claude, Codex, OpenCode, Reasonix, Kimi…) as one team: you give the goal, Plan breaks it down and assigns the work, members do it and coordinate, then ship — all running locally on your existing subscriptions.",
     "panelTitle": "A typical first run",
     "stepsBadge": "3 steps",
     "primary": "Create workspace",
@@ -309,27 +309,6 @@
     "confirmPickDescBranch": "This merges the changes from \"{{name}}\" (branch {{branch}}) back into the mainline. It modifies your code and cannot be auto-undone.",
     "confirmPickConfirm": "Pick winner and merge"
   },
-  "consult": {
-    "title": "Compare models",
-    "subtitle": "Several models answer the same question; a reviewer compares them and writes one result.",
-    "loading": "Loading models…",
-    "noModels": "No models available",
-    "noModelsHint": "Add your Comate license in Settings → Plugins first, then pick 2–8 models here.",
-    "noModelsAction": "Open settings",
-    "placeholder": "Ask something worth comparing, like a tech choice or two designs",
-    "panelLabel": "Models (pick 2–8 · {{count}} selected)",
-    "running": "Comparing… (~1–2 min)",
-    "start": "Start compare",
-    "cost": "Billed by how many models you pick, plus extra calls for the review. For important questions, not everyday use.",
-    "synthesis": "Combined result",
-    "consensus": "Consensus",
-    "contradictions": "Contradictions",
-    "insights": "Unique insights",
-    "blindspots": "Blind spots",
-    "noAnalysis": "This run didn’t produce a structured comparison; the combined result is below. Expand the original answers to compare yourself.",
-    "rawPanel": "Original answers ({{count}})",
-    "failed": "failed"
-  },
   "engineFallback": {
     "notice": "{{from}} isn't installed — switched to {{to}} ({{surface}})",
     "surface": {
@@ -435,7 +414,6 @@
         "codex": "Install Codex CLI",
         "opencode": "Install OpenCode",
         "reasonix": "Install Reasonix",
-        "zulu": "Install Comate Zulu",
         "kimi": "Install Kimi Code"
       },
       "installSummary": {
@@ -443,7 +421,6 @@
         "codex": "Prefer the official install script; npm and Homebrew are fallbacks.",
         "opencode": "Prefer the official install script; npm and Homebrew are fallbacks.",
         "reasonix": "DeepSeek-native coding assistant. Install with npm (@next is the current 1.x), then set an API key: export DEEPSEEK_API_KEY=sk-... before starting swarmx, or run reasonix setup.",
-        "zulu": "Multi-model coding CLI — one Comate license covers a dozen models (the source for multi-model compare / contests). After a global npm install, paste the license below.",
         "kimi": "Prefer the official install script (no Node required); npm is a fallback (Node ≥ 22.19). Sign in with kimi login (OAuth) or a Kimi Platform API key."
       },
       "oneClickInstall": "One-click install",
@@ -455,15 +432,7 @@
       "copied": "Copied",
       "verifyLabel": "Verify:",
       "loginLabel": "Login:",
-      "docsLink": "Official docs",
-      "comateLicense": "Comate License (zulu engine)",
-      "comateEnv": " · set by env var",
-      "comateUnset": "Not set · zulu can't run",
-      "comateHint": "zulu uses your Comate SaaS license to reach models (Claude/Gemini/DeepSeek/GLM… one key). Stored only on this machine at ~/.swarmx/comate.json.",
-      "comatePlaceholder": "Paste license…",
-      "comateSave": "Save",
-      "comateSaving": "Saving…",
-      "comateModels": "Available models ({{n}}, one license)"
+      "docsLink": "Official docs"
     },
     "privacy": {
       "title": "Privacy & Security",
@@ -497,7 +466,6 @@
         "tabDag": "Switched to DAG tab",
         "tabLedger": "Switched to Ledger tab",
         "tabFusion": "Switched to Fusion tab",
-        "tabConsult": "Switched to Consult tab",
         "tabReplays": "Switched to Replays tab"
       }
     },
@@ -650,9 +618,8 @@
       "ledger": "Ledger",
       "fusion": "Fusion",
       "replays": "Replays",
-      "consult": "Consult",
       "advanced": "Advanced",
-      "advancedHint": "Flow, ledger, fusion, consult, replays",
+      "advancedHint": "Flow, ledger, fusion, replays",
       "advancedHintLabOff": "DAG, ledger, replays"
     },
     "backToChat": "← Back to {{name}}",

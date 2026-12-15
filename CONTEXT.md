@@ -6,7 +6,7 @@ terms over inventing synonyms.
 ## Agent
 
 A live coding-CLI process owned by swarmx (claude / codex / opencode /
-reasonix / zulu / kimi). One registry slot, one mailbox, optional PTY or
+reasonix / kimi). One registry slot, one mailbox, optional PTY or
 HTTP control plane. Not a cloud "agent" abstraction — the binary is the agent.
 
 ## Turn
@@ -52,12 +52,12 @@ owned by this adapter today — those live in spawn orchestration and
 
 ## LiveDelivery
 
-How a *running* Agent accepts turns (zulu serve / reasonix serve / opencode TUI
+How a *running* Agent accepts turns (reasonix serve / opencode TUI
 / PTY keystroke). Stored on the AgentSlot at spawn from the plugin's declared
 `InputDelivery` plus the allocated port/handle. Callers read the stored field;
-they do not re-derive the channel from `serve_http_port` / `tui_http_port` /
-`zulu` — those Options are handles only, and zulu and reasonix share
-`serve_http_port`. Implementation detail of TurnDelivery — not a public seam.
+they do not re-derive the channel from `serve_http_port` / `tui_http_port` —
+those Options are handles only. Implementation detail of TurnDelivery — not a
+public seam.
 
 ## SwarmProjection
 

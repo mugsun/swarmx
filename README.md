@@ -1,7 +1,7 @@
 <h1 align="center">swarmx</h1>
 
 <p align="center">
-  把本机真实的 <code>claude</code> / <code>codex</code> / <code>opencode</code> / <code>reasonix</code> / <code>zulu</code> / <code>kimi</code> CLI，
+  把本机真实的 <code>claude</code> / <code>codex</code> / <code>opencode</code> / <code>reasonix</code> / <code>kimi</code> CLI，
   组成一支会协作的 AI 蜂群——在一个浏览器标签页里跟队长说话，它自己拆解、派人、汇总。
 </p>
 
@@ -58,10 +58,8 @@ server / shim / mcp 三个二进制作为 sidecar 内嵌——下载装好就能
 
 默认路径只需要蜂群。下面两项是可选的：
 
-- **研究委员会** — 多模型并行答题、结构化对比、综合定稿。多模型面板来自
-  [Comate Zulu](https://www.npmjs.com/package/@comate/zulu)（需 license）；在「设置 → 插件」安装。
 - **融合竞赛** — 同一需求丢给几个模型，各在隔离 git worktree 里实现，可挂检查命令当门禁。
-  本机有两个以上可用 CLI 时开箱即用；不足时才回退 zulu。
+  需要本机有两个以上可用 CLI。
 
 ## 从源码开发
 
@@ -94,7 +92,7 @@ bash scripts/test-stack.sh stop
 ```
   MCP   ─►  swarm_send_message / swarm_write_blackboard / swarm_spawn_worker …
   shim  ─►  swarmx-shim execvp 真 CLI，发 OSC ready/exit（约 95 行）
-  PTY   ─►  未经修改的 claude / codex / opencode / reasonix / zulu / kimi 二进制
+  PTY   ─►  未经修改的 claude / codex / opencode / reasonix / kimi 二进制
 ```
 
 ## 文档
