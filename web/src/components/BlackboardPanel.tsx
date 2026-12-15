@@ -29,7 +29,7 @@ async function deleteBlackboard(path: string): Promise<void> {
     res = await fetch(url, { method: "DELETE" });
   } catch (e) {
     const friendly = networkErrorCopy();
-    // eslint-disable-next-line no-console
+
     console.warn("[swarmx] network error DELETE blackboard:", e);
     throw new ApiError(0, friendly, friendly);
   }

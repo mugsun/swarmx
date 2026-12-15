@@ -26,7 +26,6 @@
 //! really kills the process trees behind the rows the orphan sweep settled.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use swarmx_protocol::ws_swarm::{AgentState, SwarmEvent};
@@ -546,6 +545,7 @@ mod tests {
     use crate::registry::{AgentChannel, Lifecycle};
     use swarmx_pty::{PtyBridge, PtyHandles, SpawnOpts};
     use std::collections::HashMap;
+    use std::sync::Arc;
     use std::sync::atomic::AtomicBool;
 
     fn slot_for(cmd: &str) -> Arc<Mutex<AgentSlot>> {

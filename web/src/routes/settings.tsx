@@ -12,7 +12,7 @@
  * preference matrix.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
@@ -162,13 +162,16 @@ export default function SettingsRoute() {
   const modelsDirtyRef = useRef(false);
   const [pendingNav, setPendingNav] = useState<string | null>(null);
 
-  const guardedNavigate = (path: string) => {
-    if (activeId === "models" && modelsDirtyRef.current) {
-      setPendingNav(path);
-      return;
-    }
-    navigate(path);
-  };
+  const guardedNavigate = useCallback(
+    (path: string) => {
+      if (activeId === "models" && modelsDirtyRef.current) {
+        setPendingNav(path);
+        return;
+      }
+      navigate(path);
+    },
+    [activeId, navigate],
+  );
 
   useEffect(() => {
     saveSettings(settings);
@@ -202,7 +205,6 @@ export default function SettingsRoute() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guardedNavigate]);
 
   const update = <K extends keyof SettingsState>(k: K, v: SettingsState[K]) =>

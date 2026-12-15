@@ -118,7 +118,7 @@ async function request<T>(
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     const original = (e as Error)?.message || String(e);
     const friendly = networkErrorCopy();
-    // eslint-disable-next-line no-console
+
     console.warn(`[swarmx] network error ${method} ${path}:`, original);
     throw new ApiError(0, friendly, friendly);
   }
