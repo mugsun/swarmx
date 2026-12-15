@@ -156,10 +156,19 @@ jobs:
       - name: Install web deps
         run: npm ci
         working-directory: web
-      # `channel: "chrome"` in playwright.config → install Google Chrome stable.
+      # `channel: "chrome"` in playwright.config → only system Chrome is
+      # needed. Install OS deps + the Chrome .deb directly instead of
+      # `playwright install --with-deps chrome`: the full install also tries
+      # to download ffmpeg, which Playwright does not support on the
+      # ubuntu-26.04 runners — that step exits 1 before any test runs.
       - name: Install Playwright Chrome
-        run: npx playwright install --with-deps chrome
         working-directory: web
+        run: |
+          npx playwright install-deps chrome
+          curl -O https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get install -y ./google-chrome-stable_current_amd64.deb
+          rm -f ./google-chrome-stable_current_amd64.deb
+          google-chrome --version
       - name: Boot server + run e2e (hard gate)
         # The server MUST start in the same step as the test run: a background
         # process spawned in a separate step is reaped when that step ends, so

@@ -64,6 +64,13 @@ test.describe.configure({ mode: "serial" });
 test("real fusion toolbar: live WS +1, reload stays 1, second id → 2", async ({
   page,
 }) => {
+  // Manual real-stack test: needs the seeded :5201/:7801 stack, which CI
+  // never boots. Opt in by exporting SWARMX_UNREAD_SLUG for the fixture
+  // workspace; otherwise skip instead of failing the hard e2e gate.
+  test.skip(
+    !process.env.SWARMX_UNREAD_SLUG,
+    "manual real-stack test — set SWARMX_UNREAD_SLUG and boot the :7801 stack to run",
+  );
   test.setTimeout(60_000);
   await markAllUserRead();
 

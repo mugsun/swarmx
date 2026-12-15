@@ -24,7 +24,7 @@
 
 ## 一句话定位
 
-swarmx 是一个浏览器仪表盘：它把你已有的 `claude` / `codex` / `opencode` / `reasonix` / `zulu` / `kimi` CLI 二进制**原封不动**地跑在 PTY 里，通过共享收件箱（mailbox）和黑板（blackboard）让它们互相协作，完成同一个任务。它不是又一个 LLM wrapper，你的 OAuth、限流、套餐限制行为与在终端里直接敲 `claude` 完全一致。
+swarmx 是一个浏览器仪表盘：它把你已有的 `claude` / `codex` / `opencode` / `reasonix` / `kimi` CLI 二进制**原封不动**地跑在 PTY 里，通过共享收件箱（mailbox）和黑板（blackboard）让它们互相协作，完成同一个任务。它不是又一个 LLM wrapper，你的 OAuth、限流、套餐限制行为与在终端里直接敲 `claude` 完全一致。
 
 ---
 
@@ -50,7 +50,7 @@ axum HTTP/WS 服务 (127.0.0.1:7777)
   │   PTY (portable-pty, OS 内核 pseudoterminal)
   │     │
   │     └─► swarmx-shim  (仅约 95 行)
-  │               └─► 真实 CLI (claude / codex / opencode / reasonix / zulu / kimi)
+  │               └─► 真实 CLI (claude / codex / opencode / reasonix / kimi)
   │                         │
   │                         └─► swarmx-mcp (stdio JSON-RPC, 另一进程)
   │                                   │  工具调用: swarm_send_message
@@ -93,7 +93,7 @@ swarmx 只有三层，没有更多：
 ├─────────────────────────────────────────────────────────┤
 │  PTY 层 (最底层)                                         │
 │  未经修改的真实 CLI 二进制:                               │
-│    claude / codex / opencode / reasonix / zulu / kimi    │
+│    claude / codex / opencode / reasonix / kimi          │
 │  OAuth、限流、套餐与你在终端里直接使用完全一致           │
 └─────────────────────────────────────────────────────────┘
 ```
@@ -201,7 +201,7 @@ axum HTTP/WS 网关，是整个系统的大脑。主要模块：
 | `routes/pty_ws.rs` / `terminal_ws.rs` | PTY WebSocket 桥（双向字节流） |
 | `routes/ws_swarm.rs` | `/ws/swarm` 事件 SSE/WS 流 |
 | `spawn.rs` | `spawn_agent()` 核心流程 |
-| `cli/` | per-CLI 适配器（`claude.rs`、`codex.rs`、`opencode.rs`、`reasonix.rs`、`zulu.rs`、`kimi.rs`） |
+| `cli/` | per-CLI 适配器（`claude.rs`、`codex.rs`、`opencode.rs`、`reasonix.rs`、`kimi.rs`） |
 | `wake.rs` | `WakeCoordinator` 后台任务 |
 | `spells.rs` | spell 注册表（builtin + overlay） |
 | `roles.rs` | role 注册表（builtin + overlay） |
@@ -210,7 +210,6 @@ axum HTTP/WS 网关，是整个系统的大脑。主要模块：
 | `registry.rs` | 内存中的 `AgentSlot` 映射（live agents） |
 | `opencode_tui.rs` | opencode TUI HTTP 控制接口驱动 |
 | `reasonix_serve.rs` | reasonix HTTP+SSE 驱动 |
-| `zulu_serve.rs` | zulu HTTP+SSE 驱动（每 agent 一个 `zulu serve`，隔离 HOME） |
 | `billing.rs` | BillingSurface 红线（禁静默 SDK/API）；**用量估价在 `routes/usage.rs`** |
 | `cron.rs` | 定时任务调度 |
 | `worktree.rs` | git worktree 隔离助手 |
@@ -271,15 +270,15 @@ Stop hook 解决"正在停的 agent"的问题，但解决不了"已经停下来�
 
 ## 各引擎差异
 
-| 特性 | claude | codex | opencode | reasonix | zulu | kimi |
+| 特性 | claude | codex | opencode | reasonix | kimi |
 |---|---|---|---|---|---|---|
-| 启动方式 | PTY (shim → claude) | PTY (shim → codex) | PTY (shim → opencode TUI) | HTTP/SSE (`reasonix serve`) | HTTP/SSE (`zulu serve`，每 agent 隔离 HOME) | PTY (shim → kimi) |
-| 提示注入 | 键击注入 (Ctrl-U+回车) | 键击注入 | `/tui/submit-prompt` HTTP | `POST /submit` HTTP | `POST /session` HTTP（每回合一条新 SSE 流） | 键击注入 |
-| Stop hook | `swarmx-mcp wake-check` | `swarmx-mcp wake-check` | opencode wake plugin (JS) | 无（SSE turn_done 驱动） | 无（SSE Completed 驱动） | `swarmx-mcp wake-check --hook-format kimi`（用户级 `config.toml`，exit 2 = block） |
-| MCP 注入格式 | `~/.claude.json` local scope | `~/.codex/config.toml` global | `~/.config/opencode/` JSON | `<ws>/.mcp.json`（无嵌入身份，靠进程 env） | `<ws>/.comate/mcp.json`（无嵌入身份，靠进程 env） | `<ws>/.kimi-code/mcp.json`（deep-merge 用户级，无嵌入身份） |
-| Trust 格式 | `claude-json` (hasTrustDialogAccepted) | `codex-toml` | N/A | N/A | N/A | N/A（无 trust 门槛） |
-| bootstrap 特殊处理 | 无 | 无 | 重试直到 TUI 实际提交（冷启动慢） | 等 serve 绑端口后提交 | 等 serve 绑端口后提交（serve 是机器级单例，故每 agent 独立 HOME） | 无 |
-| asciicast 录制 | ✓ PTY 字节流 | ✓ PTY 字节流 | ✓ PTY 字节流 | 无（Activity 通过 REST 镜像） | 无（Activity 通过 REST 镜像） | ✓ PTY 字节流 |
+| 启动方式 | PTY (shim → claude) | PTY (shim → codex) | PTY (shim → opencode TUI) | HTTP/SSE (`reasonix serve`) | PTY (shim → kimi) |
+| 提示注入 | 键击注入 (Ctrl-U+回车) | 键击注入 | `/tui/submit-prompt` HTTP | `POST /submit` HTTP | 键击注入 |
+| Stop hook | `swarmx-mcp wake-check` | `swarmx-mcp wake-check` | opencode wake plugin (JS) | 无（SSE turn_done 驱动） | `swarmx-mcp wake-check --hook-format kimi`（用户级 `config.toml`，exit 2 = block） |
+| MCP 注入格式 | `~/.claude.json` local scope | `~/.codex/config.toml` global | `~/.config/opencode/` JSON | `<ws>/.mcp.json`（无嵌入身份，靠进程 env） | `<ws>/.kimi-code/mcp.json`（deep-merge 用户级，无嵌入身份） |
+| Trust 格式 | `claude-json` (hasTrustDialogAccepted) | `codex-toml` | N/A | N/A | N/A（无 trust 门槛） |
+| bootstrap 特殊处理 | 无 | 无 | 重试直到 TUI 实际提交（冷启动慢） | 等 serve 绑端口后提交 | 无 |
+| asciicast 录制 | ✓ PTY 字节流 | ✓ PTY 字节流 | ✓ PTY 字节流 | 无（Activity 通过 REST 镜像） | ✓ PTY 字节流 |
 
 ### opencode 的特殊路径
 

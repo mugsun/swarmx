@@ -801,7 +801,7 @@ pub async fn create_fusion_handler(
         if panel.is_empty() {
             return Err((
                 StatusCode::BAD_REQUEST,
-                Json(json!({"error": "autopilot 需要至少一个可用引擎：请在设置里配置 Comate License，或安装并登录一个 CLI"})),
+                Json(json!({"error": "autopilot 需要至少一个可用引擎：请安装并登录至少一个 CLI（claude / codex / opencode / reasonix / kimi）"})),
             ));
         }
         if labels.is_empty() {
@@ -844,7 +844,7 @@ pub async fn create_fusion_handler(
     };
 
     // Auto-implement panel resolved above (autopilot fills it; else the caller's).
-    let valid_clis = ["claude", "codex", "opencode", "reasonix", "zulu", "kimi"];
+    let valid_clis = ["claude", "codex", "opencode", "reasonix", "kimi"];
 
     // Create one isolated contestant direction per label.
     let mut contestant_ids: Vec<String> = Vec::with_capacity(labels.len());
@@ -876,8 +876,8 @@ pub async fn create_fusion_handler(
             })?;
 
         // Does this label want an auto-implement agent? Parse "cli" or
-        // "cli:model" (e.g. "zulu:Deepseek V4 Pro" to race different zulu models
-        // — one license, N models). Only the cli part is case-normalized.
+        // "cli:model" (e.g. "kimi:<model>" to race different models of one CLI).
+        // Only the cli part is case-normalized.
         let (panel_cli, panel_model) = match panel.get(label).map(|s| s.trim()) {
             Some(v) if !v.is_empty() => {
                 let (c, m) = match v.split_once(':') {
@@ -979,9 +979,11 @@ pub async fn create_fusion_handler(
     Ok(Json(fusion_record_to_wire(batch)))
 }
 
-/// Auto-select a fusion panel for autopilot when the caller gave none. Prefers
-/// ≥2 distinct ready real CLIs (a genuine cross-engine race); else races three
-/// zulu models under one license; else empty (the caller surfaces a clear error).
+/// Auto-select a fusion panel for autopilot when the caller gave none: up to
+/// three distinct ready real CLIs (a genuine cross-engine race). Fewer than
+/// two ready CLIs → empty-ish (the caller surfaces a clear error; a single
+/// ready CLI still yields a 1-entry panel that the ≥2-contestants check
+/// rejects with a clearer message).
 /// Returns label → "cli[:model]".
 fn autopilot_panel(state: &AppState) -> std::collections::HashMap<String, String> {
     use std::collections::HashSet;
@@ -1008,17 +1010,10 @@ fn autopilot_panel(state: &AppState) -> std::collections::HashMap<String, String
     if clis.len() >= 2 {
         return clis.into_iter().map(|c| (c.clone(), c)).collect();
     }
-    // One license → three models. Needs a configured license to actually run.
-    if ready("zulu") && !crate::comate::load_license().is_empty() {
-        return ["Deepseek V4 Pro", "GLM-5.2", "Kimi-K2.6"]
-            .into_iter()
-            .map(|m| {
-                let label: String = crate::worktree::sanitize_suffix(m).chars().take(20).collect();
-                (label, format!("zulu:{m}"))
-            })
-            .collect();
-    }
-    std::collections::HashMap::new()
+    // Fewer than two ready CLIs: return what we have (0 or 1 entries). The
+    // caller surfaces a clear error for the empty case, and the
+    // ≥2-contestants check rejects a single-entry panel.
+    clis.into_iter().map(|c| (c.clone(), c)).collect()
 }
 
 /// Env-tunable ceiling for autopilot to wait for contestants to implement.
@@ -1033,7 +1028,7 @@ fn autochain_impl_timeout() -> std::time::Duration {
 /// Autopilot orchestration: watch the auto-implement contestants and, once
 /// they've all settled, enter the synthesize judge stage — whose watchdog lands
 /// the merge. Zero human clicks. "Settled" is COMMITTED work (the
-/// engine-independent done signal — `last_activity_at` is unreliable: zulu isn't
+/// engine-independent done signal — `last_activity_at` is unreliable: some engines aren't
 /// transcript-tailed, codex intermittently), OR the agent is terminal, OR idle
 /// past the grace. If contestants never settle by the timeout, chain anyway
 /// (weak/empty ones lose under the judge). No-op if the batch left 'running'.
@@ -2535,34 +2530,6 @@ pub async fn merge_thread_handler(
             Json(json!({"error": format!("合并失败：{msg}")})),
         )),
     }
-}
-
-/// `POST /api/workspaces/:id/fusion-consult` — the answer/research fusion
-/// (panel → judge → synthesis), backed by the zulu model panel. Distinct from
-/// the code-competition fusion above. Requires a configured Comate license.
-pub async fn fusion_consult_handler(
-    State(state): State<AppState>,
-    Path(workspace_id): Path<String>,
-    Json(req): Json<swarmx_protocol::rest::FusionConsultRequest>,
-) -> Result<Json<swarmx_protocol::rest::FusionConsultResponse>, (StatusCode, Json<serde_json::Value>)>
-{
-    let ws = require_workspace(&state, &workspace_id).await?;
-    let license = crate::comate::load_license();
-    if license.trim().is_empty() {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            Json(json!({"error": "未配置 Comate License（设置 → 插件）"})),
-        ));
-    }
-    crate::fusion::consult(&req, &license, &ws.cwd)
-        .await
-        .map(Json)
-        .map_err(|e| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"error": e.to_string()})),
-            )
-        })
 }
 
 async fn require_workspace(

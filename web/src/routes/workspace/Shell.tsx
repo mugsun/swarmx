@@ -312,7 +312,7 @@ export default function WorkspaceShell() {
         // Dialog already closed before this rejects, so a silent failure would
         // leave the user staring at the old room with no idea their new
         // direction never happened. Surface it.
-        // eslint-disable-next-line no-console
+
         console.warn("new direction failed", e);
         toast.error(
           t("chat.newDirectionFailed", {
@@ -387,7 +387,7 @@ export default function WorkspaceShell() {
         })
         .catch((e) => {
           recoveringDirRef.current.delete(threadId);
-          // eslint-disable-next-line no-console
+
           console.warn("recover degraded direction failed", e);
           toast.error(
             t("chat.newDirectionIncomplete", {
@@ -412,7 +412,7 @@ export default function WorkspaceShell() {
       } catch (e) {
         // Confirm dialog already closed, so a silent return would look like the
         // delete succeeded while the direction is still right there. Surface it.
-        // eslint-disable-next-line no-console
+
         console.warn("delete direction failed", e);
         toast.error(
           t("chat.deleteDirectionFailed", {

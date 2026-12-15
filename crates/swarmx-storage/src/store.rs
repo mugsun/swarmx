@@ -762,7 +762,7 @@ impl Store {
     /// One batch query (chunked like `stalled_agents_with_unread`) so the
     /// watchdog never does N+1 per tick. The caller still ORs each value with
     /// the in-memory activity ring before judging silence: opencode /
-    /// reasonix / zulu push tool activity to the ring via the ingress POST
+    /// reasonix pushes tool activity to the ring via the ingress POST
     /// without touching `last_activity_at`, and any fresh signal anywhere
     /// means "alive — leave it alone" (宁慢勿误).
     pub async fn latest_liveness_signals(

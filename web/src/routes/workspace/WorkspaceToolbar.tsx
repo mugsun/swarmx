@@ -3,11 +3,11 @@
  * LIVE + unread-jump actions, plus the Outlet cross-fade wrapper. Extracted
  * from Shell.tsx so the layout route stays focused on data orchestration.
  *
- * Default UI shows **chat only**; DAG / ledger / fusion / consult / replays
+ * Default UI shows **chat only**; DAG / ledger / fusion / replays
  * sit behind an 「高级」disclosure so strangers aren't hit with a six-tab
  * author console on first open (road-to-100 上手建议).
  *
- * R3 形态收敛:fusion / consult 进一步归「实验室功能」(设置→通用,默认 OFF)。
+ * R3 形态收敛:fusion 进一步归「实验室功能」(设置→通用,默认 OFF)。
  * 开关在 buildTabs 里读 —— Shell 的 ⌘1-6 用的也是这份列表,所以隐藏后
  * 快捷键自动跳过它们,深链则由各 view 里的 LabGate 兜底成诚实空态。
  *
@@ -27,7 +27,6 @@ import {
   PanelLeft,
   Play,
   Swords,
-  Users,
 } from "lucide-react";
 import type { WorkspaceSummary } from "./types";
 import { directionBase } from "@/lib/thread";
@@ -83,14 +82,6 @@ export function buildTabs(wsId: string, threadSlug?: string): TabDef[] {
       to: `${base}/fusion`,
       labelKey: "chat.tabs.fusion",
       icon: Swords,
-      advanced: true,
-      lab: true,
-    },
-    {
-      id: "consult",
-      to: `${base}/consult`,
-      labelKey: "chat.tabs.consult",
-      icon: Users,
       advanced: true,
       lab: true,
     },

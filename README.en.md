@@ -1,7 +1,7 @@
 <h1 align="center">swarmx</h1>
 
 <p align="center">
-  Turn the real <code>claude</code> / <code>codex</code> / <code>opencode</code> / <code>reasonix</code> / <code>zulu</code> / <code>kimi</code> CLIs on your machine
+  Turn the real <code>claude</code> / <code>codex</code> / <code>opencode</code> / <code>reasonix</code> / <code>kimi</code> CLIs on your machine
   into a collaborating AI swarm — talk to one orchestrator in a browser tab; it decomposes, delegates, and reports back.
 </p>
 
@@ -60,12 +60,8 @@ blackboard; write a key and every waiter wakes in the same tick, including idle 
 
 The default path is swarm collaboration only:
 
-- **Research committee** — parallel multi-model answers, structured comparison, synthesis.
-  Panel via [Comate Zulu](https://www.npmjs.com/package/@comate/zulu) (license required);
-  install from **Settings → Plugins**.
 - **Fusion** — same need raced across models in isolated git worktrees, optional check
-  command as a hard gate. Works out of the box with two+ local CLIs; falls back to zulu
-  when fewer are available.
+  command as a hard gate. Needs two or more local CLIs available.
 
 ## Develop from source
 
@@ -98,7 +94,7 @@ bash scripts/test-stack.sh stop
 ```
   MCP   ─►  swarm_send_message / swarm_write_blackboard / swarm_spawn_worker …
   shim  ─►  swarmx-shim execvp's the real CLI, emits OSC ready/exit (~95 lines)
-  PTY   ─►  the unmodified claude / codex / opencode / reasonix / zulu / kimi binary
+  PTY   ─►  the unmodified claude / codex / opencode / reasonix / kimi binary
 ```
 
 ## Docs

@@ -149,7 +149,7 @@
   "welcome": {
     "eyebrow": "AI 团队协作工作台",
     "title": "派一支 AI 团队，在你的项目里分工干完一件事",
-    "subtitle": "复用你已装好、已登录的 AI 编码 CLI（Claude、Codex、OpenCode、Reasonix、Zulu、Kimi…），把它们编成一支团队：你提需求，规划拆解派工，成员各自动手、互相协作，最后交付——全程在本地运行，沿用你现有的订阅。",
+    "subtitle": "复用你已装好、已登录的 AI 编码 CLI（Claude、Codex、OpenCode、Reasonix、Kimi…），把它们编成一支团队：你提需求，规划拆解派工，成员各自动手、互相协作，最后交付——全程在本地运行，沿用你现有的订阅。",
     "panelTitle": "首次进入通常这样开始",
     "stepsBadge": "3 步",
     "primary": "新建工作空间",
@@ -309,27 +309,6 @@
     "confirmPickDescBranch": "将把「{{name}}」分支（{{branch}}）的改动合并回主线。这会直接改动代码，无法自动撤销。",
     "confirmPickConfirm": "选为赢家并合并"
   },
-  "consult": {
-    "title": "多模对比",
-    "subtitle": "多个模型同时作答，评审对比后给出一份综合稿。",
-    "loading": "正在加载模型列表…",
-    "noModels": "没有可用模型",
-    "noModelsHint": "先在「设置 → 插件」填好 Comate 许可证，回来就能挑 2–8 个模型做对比。",
-    "noModelsAction": "去设置",
-    "placeholder": "提一个值得多模型对比的问题，例如技术选型、方案比较",
-    "panelLabel": "模型（选 2–8 个 · 已选 {{count}}）",
-    "running": "对比中…（约 1–2 分钟）",
-    "start": "开始对比",
-    "cost": "会按所选模型数计费，并多用几次做对比和综合。适合重要问题，不要当日常按钮。",
-    "synthesis": "综合定稿",
-    "consensus": "共识",
-    "contradictions": "矛盾",
-    "insights": "独特洞察",
-    "blindspots": "盲区",
-    "noAnalysis": "本次结构化对比未能解析，综合定稿已给出结论；可展开下方原始答案自行比对。",
-    "rawPanel": "各模型原始答案（{{count}}）",
-    "failed": "失败"
-  },
   "engineFallback": {
     "notice": "{{from}} 未安装，已改用 {{to}}（{{surface}}）",
     "surface": {
@@ -435,7 +414,6 @@
         "codex": "安装 Codex CLI",
         "opencode": "安装 OpenCode",
         "reasonix": "安装 Reasonix",
-        "zulu": "安装 Comate Zulu",
         "kimi": "安装 Kimi Code"
       },
       "installSummary": {
@@ -443,7 +421,6 @@
         "codex": "优先用官方安装脚本；npm 与 Homebrew 可作为备选。",
         "opencode": "优先用官方安装脚本；npm 与 Homebrew 可作为备选。",
         "reasonix": "DeepSeek 原生编码助手。用 npm 安装（@next 为当前 1.x），再配置 API key：启动 swarmx 前 export DEEPSEEK_API_KEY=sk-...，或运行 reasonix setup。",
-        "zulu": "多模型编码 CLI——一把 Comate license 跑十余个模型（多模对比 / 竞赛的多模型来源）。npm 全局安装后，在下方填入 license 即可。",
         "kimi": "优先用官方安装脚本（无需 Node）；npm 为备选（需 Node ≥ 22.19）。用 kimi login（OAuth）或 Kimi Platform API key 登录。"
       },
       "oneClickInstall": "一键安装",
@@ -455,15 +432,7 @@
       "copied": "已复制",
       "verifyLabel": "验证：",
       "loginLabel": "登录：",
-      "docsLink": "官方文档",
-      "comateLicense": "Comate License（zulu 引擎）",
-      "comateEnv": " · 由环境变量控制",
-      "comateUnset": "未配置 · zulu 无法运行",
-      "comateHint": "zulu 用你的 Comate SaaS license 访问模型（Claude/Gemini/DeepSeek/GLM… 一把钥匙）。仅存本机 ~/.swarmx/comate.json。",
-      "comatePlaceholder": "粘贴 license…",
-      "comateSave": "保存",
-      "comateSaving": "保存中…",
-      "comateModels": "可用模型（一把 license，{{n}} 个）"
+      "docsLink": "官方文档"
     },
     "privacy": {
       "title": "隐私 & 安全",
@@ -497,7 +466,6 @@
         "tabDag": "切换到「协作图」标签",
         "tabLedger": "切换到「工作记录」标签",
         "tabFusion": "切换到「竞赛」标签",
-        "tabConsult": "切换到「多模对比」标签",
         "tabReplays": "切换到「录像」标签"
       }
     },
@@ -650,9 +618,8 @@
       "ledger": "工作记录",
       "fusion": "竞赛",
       "replays": "录像",
-      "consult": "多模对比",
       "advanced": "高级",
-      "advancedHint": "协作图、工作记录、竞赛、多模对比、录像",
+      "advancedHint": "协作图、工作记录、竞赛、录像",
       "advancedHintLabOff": "协作图、工作记录、录像"
     },
     "backToChat": "← 返回 {{name}}",

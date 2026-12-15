@@ -72,7 +72,7 @@ export function RecordingsPanel({ refreshTick }: Props) {
       refresh();
     }, 250);
     return () => window.clearTimeout(h);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [refreshTick]);
 
   // M6e: Esc 关闭全屏播放器

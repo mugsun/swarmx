@@ -9,7 +9,7 @@
 //! swarmx puts `SWARMX_AGENT_ID`/`SWARMX_SERVER_URL` in every spawn's env —
 //! identity flows through the process tree, the file is identical for every
 //! agent, and the shared-workspace last-writer-wins identity bug cannot occur
-//! (reasonix/zulu now use the same pattern). Selected by [`super::adapter_for`] for
+//! (reasonix now uses the same pattern). Selected by [`super::adapter_for`] for
 //! `mcp_format = "kimi-mcp-json"`.
 //!
 //! Stop hook: kimi has NO project-level hooks — `[[hooks]]` is read only from
@@ -102,7 +102,7 @@ impl CliAdapter for KimiAdapter {
 /// environment, and swarmx already puts `SWARMX_AGENT_ID`/`SWARMX_SERVER_URL`
 /// in every spawn's env (spawn.rs) — so identity flows per-agent through the
 /// process tree, and this file is IDENTICAL for every agent. That's what makes
-/// it safe under a shared-workspace layout (same pattern as reasonix/zulu): a
+/// it safe under a shared-workspace layout (same pattern as reasonix): a
 /// sibling's write has the same content, and a respawn reads its OWN env, not a
 /// stale file value.
 fn write_kimi_mcp_json(workspace: &Path, mcp_bin: &Path) -> Result<()> {

@@ -204,7 +204,7 @@ pub fn spawn(state: crate::AppState) {
 
 /// Newest sign of life for one agent: the persisted channels (already the
 /// max across activity/mail/usage/blackboard) OR'd with the in-memory
-/// activity ring (opencode/reasonix/zulu push tool activity to the ring via
+/// activity ring (opencode/reasonix push tool activity to the ring via
 /// the ingress POST without touching `last_activity_at`). 0 = never active.
 fn latest_signal(
     swarm: &Swarm,

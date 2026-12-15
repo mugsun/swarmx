@@ -33,8 +33,6 @@ import type {
   FusionBatch,
   FusionDecideRequest,
   FusionDecideResponse,
-  FusionConsultRequest,
-  FusionConsultResponse,
   FusionJudgeResponse,
   FileListResp,
   FileReadResp,
@@ -118,7 +116,7 @@ async function request<T>(
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     const original = (e as Error)?.message || String(e);
     const friendly = networkErrorCopy();
-    // eslint-disable-next-line no-console
+
     console.warn(`[swarmx] network error ${method} ${path}:`, original);
     throw new ApiError(0, friendly, friendly);
   }
@@ -240,18 +238,6 @@ export const api = {
       }
     }
   },
-  /** Comate Zulu license: read the masked status / write a new value. */
-  getComate: () =>
-    requestEndpoint<{ configured: boolean; source: string; hint: string }>(
-      apiRoutes.comate.get(),
-    ),
-  putComate: (license: string) =>
-    requestEndpoint<{ ok: boolean }>(apiRoutes.comate.put(), { license }),
-  /** zulu's available models under the configured license. */
-  getZuluModels: () =>
-    requestEndpoint<
-      { modelId: string; displayName: string; thinking: boolean; image: boolean }[]
-    >(apiRoutes.zulu.models()),
   // MCP admin (「快捷装 MCP」页面)
   mcpEnv: () => requestEndpoint<McpEnv>(apiRoutes.mcp.env()),
   mcpStatus: () => requestEndpoint<McpStatus>(apiRoutes.mcp.status()),
@@ -473,9 +459,6 @@ export const api = {
       apiRoutes.workspaces.decideFusion(id, bid),
       req,
     ),
-  /** Answer/research fusion: panel → judge → synthesis (zulu-backed). */
-  fusionConsult: (id: string, req: FusionConsultRequest) =>
-    requestEndpoint<FusionConsultResponse>(apiRoutes.workspaces.fusionConsult(id), req),
   // attached dependency-source roots (post-create management)
   addWorkspaceRoot: (id: string, root: WorkspaceRoot) =>
     requestEndpoint<WorkspaceRoot>(apiRoutes.workspaces.roots(id), root),

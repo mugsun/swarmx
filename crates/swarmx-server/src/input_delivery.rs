@@ -6,7 +6,7 @@
 //!
 //! **Callers** (`wake`, bootstrap in `agent_lifecycle` / `routes::rest`) ask
 //! this module to deliver a turn. They do **not** re-derive the
-//! zulu → reasonix → opencode → keystroke cascade, and they do **not** call
+//! reasonix → opencode → keystroke cascade, and they do **not** call
 //! engine HTTP helpers directly for wake kicks.
 //!
 //! The live channel is stored on [`AgentSlot`] at spawn ([`LiveDelivery::at_spawn`]).
@@ -14,7 +14,6 @@
 
 use crate::plugins::InputDelivery;
 use crate::registry::{AgentSlot, Registry};
-use crate::zulu_serve::ZuluConv;
 use anyhow::{anyhow, Result};
 use bytes::Bytes;
 use std::sync::Arc;
@@ -22,8 +21,8 @@ use std::sync::Arc;
 /// How a *live* agent accepts bootstrap / wake turn text.
 #[derive(Clone)]
 pub(crate) enum LiveDelivery {
-    /// `zulu serve` per-turn SSE driver (`crate::zulu_serve`).
-    Zulu(Arc<ZuluConv>),
+    /// ACP stdio (`crate::acp_serve`) — direct subprocess, no PTY.
+    Acp(Arc<crate::acp_serve::AcpHandle>),
     /// `reasonix serve` HTTP+SSE (`crate::reasonix_serve`).
     Reasonix { port: u16 },
     /// opencode TUI `/tui/*` HTTP (`crate::opencode_tui`).
@@ -38,16 +37,18 @@ impl LiveDelivery {
     /// are combined — later callers read [`AgentSlot::live_delivery`].
     ///
     /// A missing handle (port alloc failed) degrades to keystroke rather than
-    /// guessing reasonix from a zulu `serve_http_port`.
+    /// guessing the engine from a bare port.
     pub(crate) fn at_spawn(
         declared: InputDelivery,
         tui_http_port: Option<u16>,
         serve_http_port: Option<u16>,
-        zulu: Option<Arc<ZuluConv>>,
         workspace: &str,
     ) -> Self {
         match declared {
-            InputDelivery::ZuluServeHttp => zulu.map(Self::Zulu).unwrap_or(Self::Keystroke),
+            // ACP agents never take the PTY spawn path (`spawn_agent`
+            // branches first), so this arm is unreachable in practice; map
+            // to Keystroke rather than guessing an ACP handle from ports.
+            InputDelivery::AcpStdio => Self::Keystroke,
             InputDelivery::ReasonixServeHttp => serve_http_port
                 .map(|port| Self::Reasonix { port })
                 .unwrap_or(Self::Keystroke),
@@ -62,16 +63,15 @@ impl LiveDelivery {
     }
 
     /// Read the channel stored on the slot. Does **not** inspect
-    /// `serve_http_port` / `tui_http_port` / `zulu` — those are handles,
-    /// not the discriminant. zulu and reasonix share `serve_http_port`;
-    /// inferring from it made lifecycle treat zulu as reasonix.
+    /// `serve_http_port` / `tui_http_port` — those are handles,
+    /// not the discriminant.
     pub(crate) fn classify(slot: &AgentSlot) -> Self {
         slot.live_delivery()
     }
 
     pub(crate) fn kind_name(&self) -> &'static str {
         match self {
-            Self::Zulu(_) => "zulu-serve-http",
+            Self::Acp(_) => "acp-stdio",
             Self::Reasonix { .. } => "reasonix-serve-http",
             Self::Opencode { .. } => "opencode-tui-http",
             Self::Keystroke => "keystroke",
@@ -79,10 +79,10 @@ impl LiveDelivery {
     }
 
     /// HTTP serve engines submit the first turn *before* MCP clients attach
-    /// (reasonix documented; zulu same class). Waiting on `mcp-ready` would
-    /// burn the full fallback every spawn.
+    /// (reasonix documented). Waiting on `mcp-ready` would burn the full
+    /// fallback every spawn.
     pub(crate) fn skips_mcp_ready_wait(&self) -> bool {
-        matches!(self, Self::Reasonix { .. } | Self::Zulu(_))
+        matches!(self, Self::Reasonix { .. } | Self::Acp(_))
     }
 }
 
@@ -104,7 +104,7 @@ pub struct WakeTurnCtx<'a> {
 /// Which live channel handled the wake kick (for mailbox consume policy).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WakeChannel {
-    Zulu,
+    Acp,
     Reasonix,
     Opencode,
     Keystroke,
@@ -140,15 +140,16 @@ pub async fn deliver_wake_turn(
             );
             Ok(WakeChannel::Opencode)
         }
-        LiveDelivery::Zulu(conv) => {
-            let submitted = crate::zulu_serve::wake_if_idle(conv, agent_id, registry).await?;
+        LiveDelivery::Acp(handle) => {
+            // Enqueue-only: the ACP driver serializes prompts and chains
+            // pending wakes at turn-end, so a kick mid-turn is not lost.
+            handle.submit(kick_text.to_string())?;
             tracing::debug!(
                 agent = %agent_id,
                 key = %key_for_log,
-                submitted,
-                "wake delivered over zulu serve HTTP"
+                "wake delivered over ACP stdio (queued)"
             );
-            Ok(WakeChannel::Zulu)
+            Ok(WakeChannel::Acp)
         }
         LiveDelivery::Reasonix { port } => {
             // Atomic consume+submit when idle; mid-turn / unreachable leave
@@ -214,7 +215,7 @@ async fn paste_wake_keystroke(
 /// Outcome of the non-keystroke bootstrap branch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BootstrapEngine {
-    /// zulu / reasonix driver task started, or opencode first turn delivered.
+    /// reasonix driver task started, or opencode first turn delivered.
     Handled,
     /// Caller must continue with PTY paste (claude / codex / kimi).
     NeedsKeystroke,
@@ -237,14 +238,9 @@ pub async fn deliver_bootstrap_engine(
         .ok_or_else(|| anyhow!("slot vanished before bootstrap"))?;
     let delivery = LiveDelivery::classify(&slot_lock.lock());
     match delivery {
-        LiveDelivery::Zulu(conv) => {
-            crate::zulu_serve::run_driver_spawn(crate::zulu_serve::DriverCfg {
-                conv,
-                agent_id: agent_id.to_string(),
-                bootstrap_prompt: prompt,
-                registry: registry.clone(),
-            });
-            tracing::info!(agent = %agent_id, "bootstrap: zulu serve driver started");
+        LiveDelivery::Acp(handle) => {
+            handle.submit(prompt)?;
+            tracing::info!(agent = %agent_id, "bootstrap: ACP prompt queued");
             Ok(BootstrapEngine::Handled)
         }
         LiveDelivery::Reasonix { port } => {
@@ -367,7 +363,6 @@ mod tests {
             mcp_ready: tokio::sync::watch::channel(false).0,
             tui_http_port: None,
             serve_http_port: None,
-            zulu: None,
             live_delivery: LiveDelivery::Keystroke,
         }
     }
@@ -375,13 +370,12 @@ mod tests {
     #[test]
     fn at_spawn_maps_declared_delivery() {
         assert!(matches!(
-            LiveDelivery::at_spawn(InputDelivery::Keystroke, Some(1), Some(2), None, "/ws"),
+            LiveDelivery::at_spawn(InputDelivery::Keystroke, Some(1), Some(2), "/ws"),
             LiveDelivery::Keystroke
         ));
         match LiveDelivery::at_spawn(
             InputDelivery::OpencodeTuiHttp,
             Some(4096),
-            None,
             None,
             "/ws",
         ) {
@@ -395,44 +389,21 @@ mod tests {
             InputDelivery::ReasonixServeHttp,
             None,
             Some(7780),
-            None,
             "/ws",
         ) {
             LiveDelivery::Reasonix { port } => assert_eq!(port, 7780),
             other => panic!("expected Reasonix, got {}", other.kind_name()),
         }
-        let conv = Arc::new(crate::zulu_serve::ZuluConv::new(
-            7780,
-            "m".into(),
-            "l".into(),
-            "/tmp".into(),
-            "http://127.0.0.1:7777".into(),
-        ));
-        assert!(matches!(
-            LiveDelivery::at_spawn(
-                InputDelivery::ZuluServeHttp,
-                None,
-                Some(7780),
-                Some(conv),
-                "/ws"
-            ),
-            LiveDelivery::Zulu(_)
-        ));
     }
 
     #[test]
     fn at_spawn_missing_handle_degrades_to_keystroke() {
         assert!(matches!(
-            LiveDelivery::at_spawn(InputDelivery::OpencodeTuiHttp, None, None, None, "/ws"),
+            LiveDelivery::at_spawn(InputDelivery::OpencodeTuiHttp, None, None, "/ws"),
             LiveDelivery::Keystroke
         ));
         assert!(matches!(
-            LiveDelivery::at_spawn(InputDelivery::ReasonixServeHttp, None, None, None, "/ws"),
-            LiveDelivery::Keystroke
-        ));
-        // zulu's serve_http_port is allocated but the conv is the discriminant
-        assert!(matches!(
-            LiveDelivery::at_spawn(InputDelivery::ZuluServeHttp, None, Some(7780), None, "/ws"),
+            LiveDelivery::at_spawn(InputDelivery::ReasonixServeHttp, None, None, "/ws"),
             LiveDelivery::Keystroke
         ));
     }
@@ -446,14 +417,6 @@ mod tests {
             workspace: "/ws".into()
         }
         .skips_mcp_ready_wait());
-        let conv = Arc::new(crate::zulu_serve::ZuluConv::new(
-            1,
-            "m".into(),
-            "l".into(),
-            "/tmp".into(),
-            "http://127.0.0.1:7777".into(),
-        ));
-        assert!(LiveDelivery::Zulu(conv).skips_mcp_ready_wait());
     }
 
     #[test]
@@ -472,13 +435,6 @@ mod tests {
         let mut slot = bare_slot();
         slot.tui_http_port = Some(4096);
         slot.serve_http_port = Some(7780);
-        slot.zulu = Some(Arc::new(crate::zulu_serve::ZuluConv::new(
-            7780,
-            "m".into(),
-            "l".into(),
-            "/tmp".into(),
-            "http://127.0.0.1:7777".into(),
-        )));
         // stored channel stays Keystroke — mutating handles must not re-infer
         assert!(matches!(
             LiveDelivery::classify(&slot),
@@ -488,7 +444,6 @@ mod tests {
         slot.live_delivery = LiveDelivery::at_spawn(
             InputDelivery::OpencodeTuiHttp,
             slot.tui_http_port,
-            None,
             None,
             &slot.workspace,
         );
@@ -510,38 +465,11 @@ mod tests {
             InputDelivery::ReasonixServeHttp,
             None,
             slot.serve_http_port,
-            None,
             &slot.workspace,
         );
         match LiveDelivery::classify(&slot) {
             LiveDelivery::Reasonix { port } => assert_eq!(port, 7780),
             other => panic!("expected Reasonix, got {}", other.kind_name()),
         }
-    }
-
-    #[test]
-    #[cfg(unix)]
-    fn classify_zulu_from_stored_delivery_even_with_serve_port() {
-        let mut slot = bare_slot();
-        slot.serve_http_port = Some(7780);
-        let conv = Arc::new(crate::zulu_serve::ZuluConv::new(
-            7780,
-            "m".into(),
-            "l".into(),
-            "/tmp".into(),
-            "http://127.0.0.1:7777".into(),
-        ));
-        slot.zulu = Some(conv.clone());
-        slot.live_delivery = LiveDelivery::at_spawn(
-            InputDelivery::ZuluServeHttp,
-            None,
-            slot.serve_http_port,
-            Some(conv),
-            &slot.workspace,
-        );
-        assert!(matches!(
-            LiveDelivery::classify(&slot),
-            LiveDelivery::Zulu(_)
-        ));
     }
 }

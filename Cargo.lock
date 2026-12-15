@@ -1804,9 +1804,6 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 [[package]]
 name = "swarmx-cli"
 version = "0.3.1"
-dependencies = [
- "anyhow",
-]
 
 [[package]]
 name = "swarmx-mcp"
@@ -1831,7 +1828,6 @@ version = "0.3.1"
 dependencies = [
  "serde",
  "serde_json",
- "uuid",
 ]
 
 [[package]]
@@ -1843,8 +1839,6 @@ dependencies = [
  "libc",
  "parking_lot",
  "portable-pty",
- "swarmx-protocol",
- "thiserror 2.0.20",
  "tokio",
  "tracing",
 ]

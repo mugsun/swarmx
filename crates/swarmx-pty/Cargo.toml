@@ -11,8 +11,6 @@ bytes.workspace = true
 tracing.workspace = true
 parking_lot.workspace = true
 anyhow.workspace = true
-thiserror.workspace = true
-swarmx-protocol = { path = "../swarmx-protocol" }
 
 [target.'cfg(unix)'.dependencies]
 # Signal the child's whole process *group* on kill so the real CLI
