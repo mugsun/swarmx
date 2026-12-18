@@ -58,7 +58,7 @@ r2d2_sqlite = "0.34"
 
 # swarm
 notify = "8.2"
-notify-debouncer-full = "0.7"
+notify-debouncer-full = "0.8"
 sha2 = "0.10"
 
 [profile.release]
