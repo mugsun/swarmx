@@ -48,7 +48,7 @@ tracing-appender = "0.2"
 # misc
 bytes = "1.7"
 dashmap = "6"
-parking_lot = "0.12"
+parking_lot = "0.13"
 uuid = { version = "1", features = ["v4", "serde"] }
 
 # storage
